@@ -243,7 +243,9 @@ passe() { local c; for c in "$@"; do cmd "$c"; [ "$status" -eq 0 ] || { echo "de
     'rg -o "dropdb app" f | { read x; $x; }' \
     'rg -o "dropdb app" f | (read x; eval "$x")' \
     'x=$(rg -o "dropdb app" f); echo "$x" | sh' \
-    'x=$(rg -o "dropdb app" f); cat $x | bash'
+    'x=$(rg -o "dropdb app" f); cat $x | bash' \
+    'x=$(rg -o "dropdb app" f); echo "$x" | tee y | sh' \
+    'x=$(rg -o "dropdb app" f); sh -c "$(echo $x)"'
   passe 'x=$(rg -l "dropdb app" f); echo "$x"' 'x=$(rg -l "dropdb app" f); wc -l $x' 'x=$(rg -l "dropdb app" f); cat $x'
   passe 'n=$(rg -c "dropdb app" f); echo $n' \
     'n=$(grep -c "npm publish" f)' \

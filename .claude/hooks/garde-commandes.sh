@@ -415,7 +415,7 @@ citation() {
 # --help n'exempte que « commande [mots] --help » : aucune option avant lui, et pas un interpréteur
 # (sh -c "dropdb --help; dropdb app" ne doit pas passer).
 re_aide='^[^ -][^ ]*( [^ -][^ ]*){0,4} (--help|-help)( |$)'
-re_interp='^(sh|bash|zsh|dash|ksh|eval|source|\.)( |$)'
+re_interp='^(sh|bash|zsh|dash|ksh|fish|eval|source|\.|ssh|su|runuser|watch|script|timeout|perl|python[0-9.]*|node|ruby|find|xargs|parallel)( |$)'
 aide() { [[ $1 =~ $re_aide ]] && ! [[ $1 =~ $re_interp ]]; }
 # Commandes qui ne font qu'écrire ou afficher ce qu'elles reçoivent.
 puits='^(tee|cat|pbcopy|wc|head|tail|sort|uniq|nl|cut|less|more)( |$)'
@@ -469,6 +469,10 @@ while IFS= read -r l || [ -n "$l" ]; do
       pre=${pre//[\"\'\\]/}; pre=${pre%\$}; pre=${pre%[<>]}
       normaliser "${pre##*[;&|]}"
       citation "$SEG" || ouvre=0
+      # shellcheck disable=SC2295 # ouvrants est volontairement un motif.
+      reste_avant=${avant#*$ouvrants}
+      # shellcheck disable=SC2053 # idem : motif.
+      [[ $reste_avant == *$ouvrants* ]] && ouvre=0
       normaliser "${lecteur//[\"\'\\]/}"
     fi
     if [ $ouvre -eq 1 ] && { [[ $SEG =~ $puits ]] || citation "$SEG"; }; then
@@ -521,7 +525,8 @@ done
 # mfin[i] dit jusqu'où va le contexte de la commande i (elle-même et ce qui la précède).
 msegs=(); mfin=(); ctx=""; attente=""; attente_fin=0; derniere=""; aff_txt=""; report=0; lect=0
 re_lecture='^(echo|printf|wc|cat|ls|head|tail|sort|uniq|test|\[)( |$)'
-re_subst_lue='^([A-Za-z_][A-Za-z0-9_]*=|wc|test|\[)$'
+re_affecte='^[A-Za-z_][A-Za-z0-9_]*=$'
+re_subst_lue='^(wc|test|\[)$'
 while IFS= read -r l; do
   recu=0; subst=0
   if [ "$report" -eq 1 ]; then recu=1; report=0; fi
@@ -535,18 +540,21 @@ while IFS= read -r l; do
   lu=0
   if [ $subst -eq 1 ]; then
     rogner "$precedent"
-    if [[ $R =~ $re_subst_lue ]]; then subst=0; lu=1; fi
+    if [[ $precedent =~ $re_affecte ]] || [[ $R =~ $re_subst_lue ]]; then subst=0; lu=1; fi
   fi
   normaliser "$l"
   if [ -z "$SEG" ]; then [ $recu -eq 1 ] && report=1; continue; fi
   # Un lecteur (echo $x, wc $x) ne suffit pas à rassurer : si sa sortie part par un tube vers autre
   # chose qu'un filtre, le texte affecté est analysé (echo "$x" | sh).
   if [ "$lect" -eq 1 ]; then
-    lect=0
-    if [ $recu -eq 1 ] && ! [[ $SEG =~ $puits ]] && ! citation "$SEG"; then msegs+=("$aff_txt"); mfin+=("${#ctx}"); fi
+    if [ $recu -eq 0 ]; then
+      lect=0
+    elif ! [[ $SEG =~ $puits ]] && ! citation "$SEG"; then
+      msegs+=("$aff_txt"); mfin+=("${#ctx}"); lect=0
+    fi
   fi
   if [ -n "$aff_txt" ] && [[ $SEG == *'$'* ]]; then
-    if [[ $SEG =~ $re_lecture ]]; then lect=1; else msegs+=("$aff_txt"); mfin+=("${#ctx}"); fi
+    if [[ $SEG =~ $re_lecture ]] && [ $subst -eq 0 ]; then lect=1; else msegs+=("$aff_txt"); mfin+=("${#ctx}"); fi
   fi
   # Le texte d'un echo ou printf n'est analysé que s'il part, par un tube, vers autre chose
   # qu'un filtre ou un puits (echo "DROP TABLE x" | psql).
