@@ -415,7 +415,7 @@ citation() {
 # --help n'exempte que « commande [mots] --help » : aucune option avant lui, et pas un interpréteur
 # (sh -c "dropdb --help; dropdb app" ne doit pas passer).
 re_aide='^[^ -][^ ]*( [^ -][^ ]*){0,4} (--help|-help)( |$)'
-re_interp='^(sh|bash|zsh|dash|ksh|fish|eval|source|\.|ssh|su|runuser|watch|script|timeout|perl|python[0-9.]*|node|ruby|find|xargs|parallel)( |$)'
+re_interp='^(sh|bash|zsh|dash|ksh|fish|eval|source|\.|ssh|su|runuser|watch|script|timeout|perl|python[0-9.]*|node|ruby|find|xargs|parallel|awk|gawk|mawk|nawk|sed|busybox|env|stdbuf|setsid|flock|chroot|nsenter|unshare|make|deno|bun|lua|tclsh|expect|osascript|pwsh)( |$)'
 aide() { [[ $1 =~ $re_aide ]] && ! [[ $1 =~ $re_interp ]]; }
 # Commandes qui ne font qu'écrire ou afficher ce qu'elles reçoivent.
 puits='^(tee|cat|pbcopy|wc|head|tail|sort|uniq|nl|cut|less|more)( |$)'
