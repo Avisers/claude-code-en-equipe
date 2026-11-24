@@ -47,12 +47,17 @@ Citer une commande n'est pas l'exécuter. Le hook ignore :
 
 - les recherches et filtres qui ne savent rien lancer : `rg`, `grep`, `jq`, `yq` ;
 - les messages : `git commit`, `git log`, `git tag`, `gh pr create`, `glab mr create`, commentaires ;
-- une commande suivie de `--help` ;
+- une commande suivie de `--help`, si rien ne précède `--help` que des mots (`npm publish --help`,
+  pas `sh -c "… --help"`, pas `psql -c "…" --help`) ;
 - un `echo` ou un `printf` que rien n'exécute ;
 - le corps d'un heredoc lu par `cat`, `tee` ou une commande de message (`git commit -F -`).
 
 Ce qui part vers un programme reste analysé : `psql <<SQL`, `cat <<EOF | mysql`,
-`echo "DROP TABLE x" | psql`, et les `$( )` d'un heredoc sans guillemets.
+`echo "DROP TABLE x" | psql`, `rg "dropdb app" f | sh` (le texte d'une recherche ou d'un message
+envoyé par tube à autre chose qu'un filtre), les `$( )` d'un heredoc sans guillemets, et un heredoc
+placé dans une substitution qui n'est pas l'argument d'une commande de message
+(`sh -c "$(cat <<EOF …)"`). Une commande de citation qui porte une option capable de lancer un
+programme est analysée : `git -c core.pager=…`, `git grep -O`, `--ext-diff`, `--textconv`, `rg --pre`.
 
 ## Ajouter ou assouplir des règles
 
@@ -78,6 +83,13 @@ et nomme le fichier et la ligne : une règle cassée qui laisse tout passer ne s
   de la console doivent être écrites en entier pour être reconnues.
 - Une commande collée à un délimiteur n'est pas reconnue : `sed 's/^/dropdb /e'`, `make console c="d:d:d"`.
 - La substitution de processus n'est pas suivie : `tee <<SQL >(psql)` passe.
+- Une recherche dans une substitution n'est exemptée que si la substitution est tout le côté droit
+  d'une affectation (`n=$(rg -c …)`) ; partout ailleurs (`sh -c "$(rg …)"`, `eval`, `bash <(rg …)`,
+  `for f in $(rg …)`, `if [ -n "$(rg …)" ]`, `wc -l $(rg …)`) elle est analysée, d'où quelques faux
+  positifs. Si une commande suivante exécute une variable (`$x`, `eval`, `sh -c`), le texte de la
+  recherche affectée est analysé aussi ; une exécution plus indirecte (fonction, fichier) passe.
+- `git grep -O` (même regroupé : `-nO`), `--open-files-in-pager` (même abrégé : `--open`) et `rg --pre`
+  sont bloqués d'emblée : ils lancent un programme.
 - Faux positifs connus : un texte envoyé par `curl -d` qui contient un motif SQL est bloqué ; de même
   un `sed` ou un `awk` qui cite un motif (`sed -i "s/drop table/…/"`, `echo "drop table" | sed …`),
   parce que ces deux outils savent lancer un programme. Pour modifier un tel fichier, Claude passe

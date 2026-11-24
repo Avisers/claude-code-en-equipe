@@ -196,6 +196,84 @@ AO='{'; AF='}'
 bloque() { local c; for c in "$@"; do cmd "$c"; [ "$status" -eq 2 ] || { echo "devrait être bloqué : $c"; return 1; }; done; }
 passe() { local c; for c in "$@"; do cmd "$c"; [ "$status" -eq 0 ] || { echo "devrait passer : $c → $output"; return 1; }; done; }
 
+@test "revue sécurité : le texte d'une recherche ou d'un message envoyé à un interpréteur est analysé" {
+  bloque 'rg "dropdb app" notes.txt | sh' \
+    'grep "npm publish" notes.txt | bash' \
+    'git log --format=%s | sh -c "psql -c \"DROP TABLE x\""' \
+    'echo "dropdb app" | grep dropdb | sh'
+  passe 'rg "dropdb app" notes.txt | wc -l' \
+    'git log --oneline | head -5' \
+    'rg "drop table" src | sort | uniq -c'
+}
+@test "revue sécurité 2 : la sortie d'une citation exécutée par substitution, xargs ou option collée" {
+  bloque 'sh -c "$(rg -o '"'dropdb app'"' f)"' \
+    'eval "$(grep '"'dropdb app'"' f)"' \
+    'eval `grep '"'dropdb app'"' f`' \
+    'bash <(rg "dropdb app" f)' \
+    '. <(rg "dropdb app" f)' \
+    'rg "dropdb app" f | xargs -I{} sh -c {}' \
+    'git log --format="dropdb app" | sh' \
+    'git log --format="dropdb app" | xargs -I{} sh -c {}' \
+    'git grep --open-files-in-pager="dropdb app" x'
+  passe 'echo "$(git log -1 --format=%H)"' 'git commit -m "$(date)"' 'rg -n "foo" src | xargs -I{} wc -l {}'
+}
+@test "revue sécurité 3 : option collée, format préfixé, tee >( ), substitution lue seulement" {
+  bloque 'git grep -O"dropdb app" x' \
+    "git grep -O'dropdb app' x" \
+    'git log --pretty=tformat:"dropdb app" | sh' \
+    'git log --pretty=format:"dropdb app" | sh' \
+    'rg "dropdb app" f | tee >(sh)' \
+    'rg --pre="dropdb app" x' \
+    'git grep --open-files-in="dropdb app" x' \
+    'git grep --open="dropdb app" x' \
+    'git grep -nO"dropdb app" x' \
+    'git grep -iO"dropdb app" x' \
+    'X=1 sh -c "$(rg -o '"'dropdb app'"' f)"' \
+    'rg "dropdb app" f 2>&1 | sh' \
+    'x=$(rg -o "dropdb app" f); $x' \
+    'x=$(rg -o "dropdb app" f); eval "$x"' \
+    'X=$(rg -o "dropdb app" f) && sh -c "$X"' \
+    'for f in $(rg -o "dropdb app" f); do sh -c "$f"; done' \
+    'x=$(rg -o "dropdb app" f); if true; then $x; fi' \
+    'x=$(rg -o "dropdb app" f); ! $x' \
+    'x=$(rg -o "dropdb app" f); while true; do $x; break; done' \
+    'x=$(rg -o "dropdb app" f); timeout 5 sh -c "$x"' \
+    'x=$(rg -o "dropdb app" f); trap "$x" EXIT' \
+    'x=$(rg -o "dropdb app" f); python3 -c "import os;os.system('"'\$x'"')"' \
+    'rg -o "dropdb app" f | { read x; $x; }' \
+    'rg -o "dropdb app" f | (read x; eval "$x")'
+  passe 'x=$(rg -l "dropdb app" f); echo "$x"' 'x=$(rg -l "dropdb app" f); wc -l $x' 'x=$(rg -l "dropdb app" f); cat $x'
+  passe 'n=$(rg -c "dropdb app" f); echo $n' \
+    'n=$(grep -c "npm publish" f)' \
+    'rg "dropdb app" f >&2 2>&1' \
+    'git grep -o "drop table" src' 'git log --pretty=format:%h -5' 'git log -O ordre.txt'
+}
+@test "revue sécurité : une substitution ouverte avant un heredoc n'en rend pas le corps inerte" {
+  bloque $'sh -c "$(cat <<EOF\ndropdb app\nEOF\n)"' \
+    $'bash -c "$(cat <<\'EOF\'\nnpm publish\nEOF\n)"' \
+    $'eval "$(cat <<\'EOF\'\nng deploy\nEOF\n)"' \
+    $'cat <<EOF | sh\ndropdb app\nEOF'
+  passe $'git commit -m "$(cat <<\'EOF\'\nfix: drop table retiré\nEOF\n)"' \
+    $'git commit -F - <<EOF\nfix: drop table retiré\nEOF' \
+    $'cat <<\'EOF\'\ndrop table x\nEOF'
+}
+@test "revue sécurité : --help n'exempte qu'une commande suivie de --help" {
+  bloque 'sh -c "dropdb app --help; dropdb app"' \
+    'bash -c "npm publish --help"' \
+    'psql -c "DROP TABLE x" --help' \
+    'dropdb app --force --help'
+  passe 'npm publish --help' 'php bin/console doctrine:database:drop --help' 'kubectl delete --help' 'terraform destroy --help'
+}
+@test "revue sécurité : git et rg avec une option qui lance un programme sont analysés" {
+  bloque 'git grep -O"sh -c dropdb" x' \
+    'git grep --open-files-in-pager="sh -c dropdb app" x' \
+    'git -c core.pager="dropdb app" log' \
+    'git log --ext-diff -p' \
+    'rg --pre ./drop.sh dropdb .'
+  passe 'git grep -n "drop table" src' 'git log --oneline -5' 'git -C sous/dossier log -3' 'rg -n "dropdb" docs' \
+    'git -C sous/dossier commit -m "drop table retiré"'
+}
+
 @test "motifs symfony : Doctrine destructeur bloqué" {
   bloque 'php bin/console doctrine:schema:drop --force' \
     'bin/console doctrine:schema:drop --full-database --force' \
