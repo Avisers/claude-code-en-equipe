@@ -3,7 +3,12 @@
 # Code de sortie 2 = commande bloquée, stderr est renvoyé à Claude.
 # Compatible bash 3.2 (macOS). Analyse lexicale volontairement simple : c'est une
 # ceinture de sécurité, pas un coffre-fort (voir docs/gouvernance.md, « Limites des hooks »).
+# Les commandes propres à une stack (Doctrine, npm, Flyway, Terraform, forge…) ne sont pas ici :
+# elles sont listées dans motifs/*.conf, une règle par ligne.
 set -euo pipefail
+# Chaînes traitées à l'octet : en locale UTF-8, les substitutions de bash deviennent quadratiques
+# sur une commande longue (plusieurs secondes pour un heredoc de 20 Ko).
+export LC_ALL=C
 input=$(cat)
 cmd=$(jq -r '.tool_input.command // empty' <<<"$input")
 [ -z "$cmd" ] && exit 0
@@ -22,8 +27,9 @@ for sep in '&&' '||' ';' '|' '&' '(' ')' '{' '}' '`' '$('; do
   s=${s//"$sep"/$'\n'}
 done
 
-# Retire guillemets et antislash initial d'un mot (« \rm », "rm", '$HOME').
-deq() { local m=${1//\"/}; m=${m//\'/}; printf '%s' "${m#\\}"; }
+# Retire guillemets et antislash initial d'un mot (« \rm », "rm", '$HOME'). Résultat dans D,
+# sans sous-shell : un sous-shell par mot coûtait plusieurs centaines de ms sur une commande longue.
+deq() { D=${1//\"/}; D=${D//\'/}; D=${D#\\}; }
 
 # Vrai si la cible d'une suppression est dangereuse : variable, ~, .., absolu hors projet.
 cible_dangereuse() {
@@ -84,7 +90,7 @@ segs=()
 while IFS= read -r seg; do
   read -r -a brut <<<"$seg" || true
   mots=()
-  for m in ${brut[@]+"${brut[@]}"}; do mots+=("$(deq "$m")"); done
+  for m in ${brut[@]+"${brut[@]}"}; do deq "$m"; mots+=("$D"); done
   tete=1
   while [ -n "${mots[0]:-}" ]; do
     premier=${mots[0]}
@@ -348,13 +354,193 @@ fi
 if a '(^|[[:space:]])--no-verify([[:space:]]|$)'; then
   bloquer "--no-verify contourne les hooks. Corrigez ce que signalent les hooks au lieu de les sauter."
 fi
-if a '(drop[[:space:]]+(database|schema)|truncate[[:space:]]+(table[[:space:]]+)?[A-Za-z_"`]|doctrine:database:drop|db:drop|migrate:fresh)'; then
-  bloquer "suppression ou vidage de base de données. Demandez une autorisation explicite à un humain."
-fi
-if a 'terraform[[:space:]]+(destroy|apply[[:space:]].*-destroy)'; then
-  bloquer "terraform destroy. L'infrastructure se détruit par un humain, après revue du plan."
-fi
-if a 'kubectl[[:space:]].*delete' && a '(prod|production)'; then
-  bloquer "kubectl delete sur un contexte ou namespace de production. Passez par le pipeline de déploiement."
-fi
+
+# ---------- Motifs par stack ----------
+# Règles dans motifs/*.conf, à côté de ce script (ou dans $CLAUDE_GARDE_MOTIFS), une par ligne :
+#   motif ## message [## sauf=ERE] [## avec=ERE]
+# « motif » et « sauf » sont cherchés dans une même commande (guillemets retirés, espaces réduits
+# à un seul, casse ignorée) ; « avec », dans cette commande et celles qui la précèdent sur la ligne.
+# Citer n'est pas exécuter : ne sont pas analysés les recherches (rg, grep, jq),
+# les messages (git commit, gh pr create…), une commande suivie de --help, un echo ou printf que
+# rien n'exécute, ni le corps d'un heredoc qui n'est qu'écrit ou cité.
+# Une règle illisible bloque tout, pour que l'erreur se voie. Détail : motifs/LISEZMOI.md.
+source_hook=${BASH_SOURCE[0]}
+case "$source_hook" in */*) dossier_motifs=${source_hook%/*}/motifs ;; *) dossier_motifs=./motifs ;; esac
+dossier_motifs=${CLAUDE_GARDE_MOTIFS:-$dossier_motifs}
+[ -d "$dossier_motifs" ] || bloquer "dossier de motifs introuvable ($dossier_motifs) : installation incomplète, copiez .claude/hooks/motifs/ avec les hooks."
+
+NL=$'\n'; BT='`'; TUBE=$'\001'
+# shellcheck disable=SC2016 # « $( » est un séparateur littéral.
+DS='$('
+rogner() { R=${1#"${1%%[![:space:]]*}"}; R=${R%"${R##*[![:space:]]}"}; }
+
+# Commandes qui cherchent, filtrent ou portent un texte sans l'exécuter.
+cite='^(rg|grep|egrep|fgrep|jq|yq)( |$)|^git (-[^ ]+ ([^- ][^ ]* )?)*(commit|log|grep|show|blame|diff|tag|notes)( |$)|^(gh|glab) (pr|mr|issue) (create|edit|update|comment|note)( |$)'
+# Seuls des outils qui ne savent rien lancer figurent ici. sed, awk, ag et ack en sont absents :
+# ils peuvent exécuter un programme (commande e de sed, system d'awk, option de pagination),
+# et aucune liste de syntaxes à risque ne serait complète. Ils sont analysés comme les autres.
+citation() { [[ $1 =~ $cite ]]; }
+# Commandes qui ne font qu'écrire ou afficher ce qu'elles reçoivent.
+puits='^(tee|cat|pbcopy|wc|head|tail|sort|less|more)( |$)'
+re_affiche='^(echo|printf)( |$)'
+
+# Normalise le texte d'une commande. COMPLET : mots séparés par une espace, préfixes compris.
+# SEG : la même chose sans préfixes (VAR=val, sudo, env, xargs et ses options), nom sans chemin.
+normaliser() {
+  read -r -a W <<<"$1" || true
+  COMPLET=${W[*]:-}
+  while [ -n "${W[0]:-}" ]; do
+    case "${W[0]}" in
+      xargs)
+        W=("${W[@]:1}")
+        while [[ ${W[0]:-} == -* ]]; do
+          case "${W[0]}" in -I|-n|-P|-L|-d|-s|-E|-a) W=("${W[@]:2}") ;; *) W=("${W[@]:1}") ;; esac
+        done ;;
+      -*|*=*|env|command|exec|sudo|doas|nice|nohup|time|builtin) W=("${W[@]:1}") ;;
+      *) break ;;
+    esac
+  done
+  if [ -n "${W[0]:-}" ]; then W[0]=${W[0]##*/}; fi
+  SEG=${W[*]:-}
+}
+
+# 1. Retire le corps des heredocs qui ne sont que du texte : lus par cat, tee ou une commande de
+# citation (git commit -F -, gh pr create --body-file -), et suivis au plus de filtres et de puits.
+# Délimiteur sans guillemets (<<EOF) : le shell y exécute $( ) et ` `, ces lignes-là restent analysées.
+re_heredoc='(^|[^<])<<-?[[:space:]]*(['\''"\\]?)([A-Za-z_][A-Za-z0-9_]*)'
+texte=""; fin=""; muet=0
+while IFS= read -r l || [ -n "$l" ]; do
+  if [ -n "$fin" ]; then
+    t=${l#"${l%%[![:space:]]*}"}
+    if [ "$t" = "$fin" ]; then fin=""; muet=0; continue; fi
+    [ $muet -eq 2 ] && continue
+    if [ $muet -eq 1 ] && [[ $l != *"$DS"* ]] && [[ $l != *"$BT"* ]]; then continue; fi
+  elif [[ $l =~ $re_heredoc ]]; then
+    fin=${BASH_REMATCH[3]}
+    # 2 : délimiteur entre guillemets, corps inerte ; 1 : sans guillemets, substitutions exécutées.
+    if [ -n "${BASH_REMATCH[2]}" ]; then inerte=2; else inerte=1; fi
+    lecteur=${l%%<<*}; lecteur=${lecteur##*[;&|(]}
+    normaliser "${lecteur//[\"\'\\]/}"
+    if [[ $SEG =~ $puits ]] || citation "$SEG"; then
+      muet=$inerte
+      aval=${l#*<<}; aval=${aval//'||'/;}; aval=${aval%%;*}; aval=${aval%%&&*}
+      while [[ $aval == *'|'* ]]; do
+        aval=${aval#*|}
+        normaliser "${aval%%|*}"
+        if ! [[ $SEG =~ $puits ]] && ! citation "$SEG"; then muet=0; fi
+      done
+    fi
+  fi
+  texte+=$l$NL
+done <<<"$cmd"
+
+# 2. Découpe en commandes hors guillemets : le « | » de rg "a|b" ne coupe pas, et un SQL entre
+# guillemets reste entier. Dans des guillemets doubles, $( et ` ouvrent quand même une commande.
+# Une commande qui reçoit un tube est marquée en tête par TUBE.
+couper() {
+  local x=${1//\\$NL/ } sep
+  for sep in '&&' '||' ';'; do x=${x//"$sep"/$NL}; done
+  x=${x//'|&'/|}
+  x=${x//|/$NL$TUBE}
+  for sep in '&' "$DS" '(' ')' '{' '}' "$BT"; do x=${x//"$sep"/$NL}; done
+  C=${x//\\/}
+}
+# Un guillemet échappé (\") ne ferme pas la chaîne : il devient une espace avant la découpe.
+decoupe=""; queue=${texte//\\\"/ }
+while :; do
+  avant=${queue%%[\"\']*}
+  couper "$avant"; decoupe+=$C
+  [ "$avant" = "$queue" ] && break
+  q=${queue:${#avant}:1}
+  queue=${queue:$((${#avant} + 1))}
+  dedans=${queue%%"$q"*}
+  if [ "$dedans" = "$queue" ]; then queue=""; else queue=${queue:$((${#dedans} + 1))}; fi
+  dedans=${dedans//$NL/ }
+  if [ "$q" = '"' ]; then dedans=${dedans//"$DS"/$NL}; dedans=${dedans//"$BT"/$NL}; fi
+  # Guillemets imbriqués et parenthèses deviennent des espaces : system("flyway clean") → system flyway clean.
+  dedans=${dedans//[\"\'()]/ }
+  decoupe+=${dedans//\\/}
+done
+
+# 3. Commandes à analyser (msegs). ctx cumule le texte complet des commandes, préfixes compris :
+# mfin[i] dit jusqu'où va le contexte de la commande i (elle-même et ce qui la précède).
+msegs=(); mfin=(); ctx=""; attente=""; attente_fin=0
+while IFS= read -r l; do
+  recu=0
+  case "$l" in *"$TUBE"*) recu=1; l=${l//"$TUBE"/} ;; esac
+  normaliser "$l"
+  [ -z "$SEG" ] && continue
+  # Le texte d'un echo ou printf n'est analysé que s'il part, par un tube, vers autre chose
+  # qu'un filtre ou un puits (echo "DROP TABLE x" | psql).
+  if [ -n "$attente" ]; then
+    if [ $recu -eq 0 ]; then
+      attente=""
+    elif ! [[ $SEG =~ $puits ]] && ! citation "$SEG"; then
+      msegs+=("$attente"); mfin+=("$attente_fin"); attente=""
+    fi
+  fi
+  citation "$SEG" && continue
+  case " $SEG " in *' --help '*|*' -help '*) continue ;; esac
+  if [[ $SEG =~ $re_affiche ]]; then attente=$SEG; attente_fin=${#ctx}; continue; fi
+  ctx+=" $COMPLET "
+  msegs+=("$SEG"); mfin+=("${#ctx}")
+done <<<"$decoupe"
+# Toutes les commandes bout à bout, chacune entourée d'espaces : sert de pré-filtre aux règles.
+joint=""
+for seg in ${msegs[@]+"${msegs[@]}"}; do joint+=" $seg "; done
+
+for f in "$dossier_motifs"/*.conf; do
+  [ -f "$f" ] || continue
+  n=0
+  while IFS= read -r l || [ -n "$l" ]; do
+    n=$((n + 1))
+    case "$l" in ''|'#'*) continue ;; esac
+    ou="${f##*/}:$n"
+    [[ $l == *' ## '* ]] || bloquer "règle illisible ($ou) : format attendu « motif ## message »."
+    motif=${l%% ## *}; suite=${l#* ## }
+    msg=${suite%% ## *}; opts=${suite#"$msg"}
+    sauf=""; avec=""
+    while [ -n "$opts" ]; do
+      opts=${opts# ## }; o=${opts%% ## *}; opts=${opts#"$o"}
+      rogner "$o"
+      case "$R" in
+        sauf=*) sauf=${R#sauf=} ;;
+        avec=*) avec=${R#avec=} ;;
+        *) bloquer "règle illisible ($ou) : option « $R » inconnue (attendu sauf= ou avec=)." ;;
+      esac
+    done
+    rogner "$motif"; motif=$R
+    rogner "$msg"; msg=$R
+    if [ -z "$motif" ] || [ -z "$msg" ]; then bloquer "règle illisible ($ou) : motif ou message vide."; fi
+    for e in "$motif" "$sauf" "$avec"; do
+      [ -z "$e" ] && continue
+      rc=0
+      # shellcheck disable=SC2319 # on veut le code de [[ ]] : 2 signale une expression invalide.
+      [[ x =~ $e ]] || rc=$?
+      if [ $rc -eq 2 ]; then bloquer "règle illisible ($ou) : expression « $e » invalide."; fi
+    done
+    if [ -n "$avec" ] && ! [[ $ctx =~ $avec ]]; then continue; fi
+    # Pré-filtre : le motif, ancres ^ et $ assouplies en « espace ou bord », est d'abord cherché
+    # dans l'ensemble des commandes. Sans objet si le motif contient un ^ ou un $ littéral.
+    if [[ $motif != *'\^'* ]] && [[ $motif != *'\$'* ]]; then
+      pm=$motif
+      [[ $pm == '^'* ]] && pm="(^| )${pm#^}"
+      pm=${pm//'(^'/'((^| )'}; pm=${pm//'|^'/'|(^| )'}
+      [[ $pm == *'$' ]] && pm="${pm%$}( |$)"
+      pm=${pm//'$)'/'( |$))'}; pm=${pm//'$|'/'( |$)|'}
+      rc=0
+      # shellcheck disable=SC2319
+      [[ $joint =~ $pm ]] || rc=$?
+      [ $rc -eq 1 ] && continue
+    fi
+    i=0
+    for seg in ${msegs[@]+"${msegs[@]}"}; do
+      fin_ctx=${mfin[$i]}; i=$((i + 1))
+      [[ $seg =~ $motif ]] || continue
+      if [ -n "$sauf" ] && [[ $seg =~ $sauf ]]; then continue; fi
+      if [ -n "$avec" ] && ! [[ ${ctx:0:$fin_ctx} =~ $avec ]]; then continue; fi
+      bloquer "$msg [$ou]"
+    done
+  done <"$f"
+done
 exit 0

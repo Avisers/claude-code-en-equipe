@@ -54,6 +54,7 @@ Le détail pas à pas est dans [docs/workflow.md](docs/workflow.md).
 | `.claude/commands/` | `/ticket`, `/cadrage`, `/pr`, `/revue-pr`, `/hotfix`, `/incident`, `/adr`, `/onboarding`, `/dette` |
 | `.claude/agents/` | Sous-agents : `relecteur-securite`, `testeur`, `architecte`, `verificateur` |
 | `.claude/hooks/` | `garde-secrets.sh`, `qualite.sh`, `garde-commandes.sh`, `garde-branche.sh`, `journal.sh` ; tests dans `tests/hooks.bats` |
+| `.claude/hooks/motifs/` | Commandes bloquées par stack : Symfony, Angular, bases de données, infrastructure, forge, Java, .NET, Python |
 | `.claude/skills/revue-securite/` | Skill de relecture sécurité du code généré |
 | `entreprise/managed-settings.json` | Politique imposée par la DSI (déploiement MDM) |
 | `entreprise/mcp.json.exemple` | Serveurs MCP : Jira, Confluence, GitLab, GitHub, Sentry, SonarQube |
@@ -92,6 +93,14 @@ qu'avec `export CLAUDE_QUALITE_OUTILS_PROJET=1`. **Risque** : ils exécutent du 
 (`.php-cs-fixer.php`, `eslint.config.js`, plugins Maven/Gradle, MSBuild) ; une branche ou une dépendance
 piégée s'exécute alors hors bac à sable à chaque écriture de Claude. Activez-la seulement sur un dépôt
 de confiance, dans votre environnement local, jamais en CI sur des branches tierces.
+
+**Hook `garde-commandes.sh` : motifs par stack.** Les commandes que Claude ne lance pas seul
+(destruction de données, publication, déploiement, affichage de secrets) sont listées dans
+`.claude/hooks/motifs/*.conf`, une règle par ligne. Symfony et Angular sont traités en détail
+(`doctrine:fixtures:load` sans `--append`, `doctrine:schema:update --force`, `secrets:list --reveal`,
+`ng deploy`, `npm publish`…) ; bases de données, infrastructure et forge valent pour toutes les stacks ;
+Java, .NET et Python sont des bases de départ. Ajoutez vos commandes maison dans un fichier
+`equipe.conf` : le format est décrit dans [`.claude/hooks/motifs/LISEZMOI.md`](.claude/hooks/motifs/LISEZMOI.md).
 
 > **Branches protégées.** `garde-branche.sh` refuse toute écriture de Claude sur
 > `main` et `master` : on travaille sur une branche de ticket. La liste se règle

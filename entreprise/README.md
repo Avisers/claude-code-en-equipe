@@ -111,8 +111,10 @@ Avec `true`, seuls les hooks définis dans la politique gérée s'exécutent : c
 `.claude/settings.json` de chaque dépôt, seraient ignorés et les gardes disparaîtraient. Avec `false`,
 en revanche, un dépôt peut aussi retirer ou affaiblir ses propres hooks. Pour passer à `true` :
 
-1. Déployez les scripts de `.claude/hooks/` sur les postes, dans un répertoire système en lecture seule
-   pour l'utilisateur (ex. `/etc/claude-code/hooks/`, `/Library/Application Support/ClaudeCode/hooks/`).
+1. Déployez les scripts de `.claude/hooks/` **avec leur dossier `motifs/`** sur les postes, dans un
+   répertoire système en lecture seule pour l'utilisateur (ex. `/etc/claude-code/hooks/`,
+   `/Library/Application Support/ClaudeCode/hooks/`). Sans `motifs/` à côté de lui,
+   `garde-commandes.sh` bloque toutes les commandes et le signale.
 2. Recopiez le bloc `hooks` de `.claude/settings.json` dans `managed-settings.json`, en remplaçant
    `"$CLAUDE_PROJECT_DIR"/.claude/hooks/…` par ces chemins absolus.
 3. Mettez `allowManagedHooksOnly` à `true`, validez avec `jq .`, testez sur un poste pilote (`/hooks`

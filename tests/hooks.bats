@@ -192,6 +192,329 @@ AO='{'; AF='}'
 @test "légitime : find . -name x -delete" { cmd 'find . -name "*.tmp" -delete'; [ "$status" -eq 0 ]; }
 @test "légitime : test -e .claude/branche-libre" { cmd 'test -e .claude/branche-libre'; [ "$status" -eq 0 ]; }
 
+# ---------- garde-commandes : motifs par stack (.claude/hooks/motifs/*.conf) ----------
+bloque() { local c; for c in "$@"; do cmd "$c"; [ "$status" -eq 2 ] || { echo "devrait être bloqué : $c"; return 1; }; done; }
+passe() { local c; for c in "$@"; do cmd "$c"; [ "$status" -eq 0 ] || { echo "devrait passer : $c → $output"; return 1; }; done; }
+
+@test "motifs symfony : Doctrine destructeur bloqué" {
+  bloque 'php bin/console doctrine:schema:drop --force' \
+    'bin/console doctrine:schema:drop --full-database --force' \
+    'symfony console doctrine:schema:update --force' \
+    'bin/console d:s:u -f' \
+    'docker compose exec php bin/console doctrine:fixtures:load -n' \
+    'bin/console d:f:l' \
+    'bin/console d:d:d --force' \
+    'bin/console doctrine:migrations:migrate prev' \
+    'bin/console doctrine:migrations:migrate first --no-interaction' \
+    'bin/console d:m:m 0' \
+    'bin/console doctrine:migrations:migrate current-2' \
+    'bin/console doctrine:migrations:execute DoctrineMigrations\\Version20260101 --down' \
+    'bin/console doctrine:migrations:version --delete --all' \
+    'bin/console dbal:run-sql "DROP TABLE utilisateur"' \
+    'bin/console doctrine:query:sql "DELETE FROM commande"'
+}
+@test "motifs symfony : Doctrine en environnement prod bloqué" {
+  bloque 'APP_ENV=prod bin/console doctrine:migrations:migrate -n' \
+    'bin/console doctrine:migrations:migrate --env=prod' \
+    'bin/console doctrine:fixtures:load --append -e prod'
+}
+@test "motifs symfony : secrets et diagnostics bavards bloqués" {
+  bloque 'bin/console secrets:list --reveal' \
+    'bin/console secrets:decrypt-to-local --force' \
+    'bin/console secrets:set DATABASE_URL' \
+    'bin/console secrets:generate-keys --rotate' \
+    'bin/console debug:dotenv' \
+    'bin/console debug:container --env-vars' \
+    'bin/console debug:container --env-var=DATABASE_URL' \
+    'bin/console debug:config framework --resolve-env' \
+    'symfony var:export --multiline' \
+    'bin/console lexik:jwt:generate-keypair --overwrite' \
+    'composer config http-basic.repo.packagist.com'
+}
+@test "motifs symfony : déploiement bloqué" {
+  bloque 'vendor/bin/dep deploy production' 'symfony cloud:deploy' 'symfony deploy'
+}
+@test "motifs symfony : travail courant autorisé" {
+  passe 'bin/console doctrine:migrations:migrate -n' \
+    'bin/console doctrine:migrations:diff' \
+    'bin/console doctrine:migrations:status' \
+    'bin/console make:migration' \
+    'bin/console doctrine:fixtures:load --append' \
+    'bin/console doctrine:fixtures:load --dry-run' \
+    'bin/console doctrine:schema:update --dump-sql' \
+    'bin/console doctrine:schema:drop --dump-sql' \
+    'bin/console doctrine:schema:validate' \
+    'bin/console doctrine:query:sql "SELECT count(*) FROM commande"' \
+    'bin/console doctrine:query:sql "DELETE FROM commande WHERE id = 3"' \
+    'bin/console secrets:list' \
+    'bin/console debug:container --parameters' \
+    'bin/console debug:router' \
+    'bin/console cache:clear --env=prod' \
+    'bin/console lexik:jwt:generate-keypair --skip-if-exists' \
+    'composer install' \
+    'composer config platform.php 8.3' \
+    'symfony serve -d' \
+    'bin/phpunit --testdox'
+}
+
+@test "motifs angular : déploiement, publication et mises à jour forcées bloqués" {
+  bloque 'ng deploy' \
+    'npx ng deploy --base-href=/app/' \
+    'npm run ng -- deploy' \
+    'ng update @angular/core@20 @angular/cli@20 --force' \
+    'ng update @angular/core --allow-dirty' \
+    'npx nx run boutique:deploy' \
+    'npm publish dist/ma-lib' \
+    'cd dist/ma-lib && npm publish --access public' \
+    'pnpm publish' \
+    'yarn npm publish' \
+    'npm unpublish ma-lib@1.0.0' \
+    'npm audit fix --force' \
+    'npm config set registry https://registre.exemple'
+}
+@test "motifs angular : travail courant autorisé" {
+  passe 'ng serve' \
+    'ng build --configuration production' \
+    'ng test --watch=false --browsers=ChromeHeadless' \
+    'ng lint' \
+    'ng generate component compte/profil' \
+    'ng generate service deploy' \
+    'ng update' \
+    'ng update @angular/core@20 @angular/cli@20' \
+    'npm ci' \
+    'npm install' \
+    'npm audit' \
+    'npm audit fix' \
+    'npm run build' \
+    'npm config get registry' \
+    'npx nx build boutique'
+}
+
+@test "motifs bases : destruction bloquée" {
+  bloque "psql -c 'DROP TABLE clients'" \
+    'psql -c "DELETE FROM clients"' \
+    'psql -c "DELETE FROM clients" app' \
+    'dropdb app_dev' \
+    'mysqladmin -uroot drop app' \
+    'mongosh app --eval "db.dropDatabase()"' \
+    'redis-cli -n 0 FLUSHALL'
+}
+@test "motifs bases : lecture et suppression ciblée autorisées" {
+  passe 'psql -c "DELETE FROM clients WHERE id = 3"' \
+    'psql -c "SELECT * FROM clients"' \
+    'truncate -s 0 var/log/dev.log' \
+    'pg_dump app > sauvegarde.sql'
+}
+@test "motifs : heredoc envoyé à un client SQL analysé" {
+  cmd "$(printf 'psql app <<SQL\nDROP TABLE clients;\nSQL')"; [ "$status" -eq 2 ]
+  cmd "$(printf 'cat <<EOF | psql app\nDROP TABLE clients;\nEOF')"; [ "$status" -eq 2 ]
+}
+@test "motifs : heredoc écrit dans un fichier ou un message non analysé" {
+  cmd "$(printf "cat > migration.sql <<'EOF'\nDROP TABLE ancien;\nEOF")"; [ "$status" -eq 0 ]
+  cmd "$(printf 'git commit -m "$(cat <<%sEOF%s\nfix: garde\n\n- bloque npm publish\n- refuse DROP TABLE x\nEOF\n)"' "'" "'")"; [ "$status" -eq 0 ]
+}
+@test "motifs : heredoc sans guillemets, la substitution du corps reste analysée" {
+  cmd "$(printf 'cat > notes.txt <<EOF\nétat : $(flyway clean)\nEOF')"; [ "$status" -eq 2 ]
+  cmd "$(printf 'cat > notes.txt <<EOF\nne jamais lancer flyway clean\nEOF')"; [ "$status" -eq 0 ]
+}
+@test "motifs : ancres de début et de fin respectées sur une commande qui n'est pas la première" {
+  d="$BATS_TEST_TMPDIR/motifs"; mkdir -p "$d"; echo '^outil purge$ ## purge réservée à un humain.' >"$d/equipe.conf"
+  CLAUDE_GARDE_MOTIFS="$d" cmd 'ls && outil purge'; [ "$status" -eq 2 ]
+  CLAUDE_GARDE_MOTIFS="$d" cmd 'echo outil purge'; [ "$status" -eq 0 ]
+  CLAUDE_GARDE_MOTIFS="$d" cmd 'outil purge --tout'; [ "$status" -eq 0 ]
+}
+@test "motifs : citer une commande n'est pas l'exécuter" {
+  passe 'rg "drop table|truncate table" src/' \
+    'grep -rn "doctrine:schema:drop --force" docs/' \
+    'git commit -m "fix: bloque npm publish et flyway clean"' \
+    'git log --grep "drop database"' \
+    'gh pr create --draft --title "Garde" --body "Rollback : DROP TABLE x à la main"'
+}
+@test "motifs : une citation ne couvre pas la commande qui la suit" {
+  bloque 'git commit -m ok && npm publish' 'rg x src/ ; flyway clean'
+}
+
+# Relecture indépendante du 2026-11-22 : faux positifs et faux négatifs reproduits.
+@test "relecture : message de commit lu sur l'entrée standard (git commit -F -) non analysé" {
+  cmd "$(printf 'git commit -F - <<EOF\nfeat: retire drop table\nEOF')"; [ "$status" -eq 0 ]
+  cmd "$(printf "git commit -F - <<'EOF'\nfix: ne plus lancer npm publish à la main\nEOF")"; [ "$status" -eq 0 ]
+  cmd "$(printf 'cat <<"EOF" | tee notes.md\nne pas lancer flyway clean\nEOF')"; [ "$status" -eq 0 ]
+}
+@test "relecture : --dry-run et --help ne détruisent rien" {
+  passe 'bin/console doctrine:migrations:migrate --dry-run --env=prod' \
+    'bin/console doctrine:migrations:migrate prev --dry-run' \
+    'npm publish --dry-run' \
+    'gh pr merge --help' \
+    'php bin/console doctrine:fixtures:load --help' \
+    'terraform destroy -help' \
+    'kubectl delete pod api-1 -n prod --dry-run=client' \
+    'alembic downgrade -1 --sql' \
+    'aws s3 rm s3://x/ --recursive --dryrun'
+}
+@test "relecture : le contexte prod vient de la commande ou de ce qui la précède, pas de ce qui la suit" {
+  passe 'bin/console doctrine:migrations:migrate -n && php bin/console cache:clear --env=prod' \
+    'kubectl delete pod web-1 -n staging -l app=products' \
+    'helm rollback api 2 --kube-context reproduction-test'
+  bloque 'export APP_ENV=prod; bin/console doctrine:migrations:migrate -n' \
+    'kubectl config use-context prod && kubectl delete pod api-1' \
+    'helm uninstall api --kube-context production'
+}
+@test "relecture : éditer ou afficher un texte qui cite une commande" {
+  passe 'echo "ng deploy is forbidden"' \
+    'printf "%s\n" "drop table x" >> notes.md' \
+    'xargs grep -l "drop table" < fichiers.txt' \
+    'mysql -e "SELECT 1" ; echo "drop table"' \
+    'echo "drop table" | tee notes.md' \
+    'cap production deploy:check' \
+    'bundle exec rake db:data:dump'
+}
+@test "relecture : un echo envoyé à un client SQL reste analysé" {
+  bloque 'echo "DROP TABLE clients;" | psql app' \
+    'echo "DROP TABLE clients;" | grep TABLE | psql app'
+}
+@test "sed et awk savent lancer un programme : ils sont analysés comme toute commande" {
+  # Sans motif dans la commande, rien n'est bloqué.
+  passe "awk '{print \$1}' journal.txt" \
+    "sed -n '1,5p' docs/notes.md" \
+    "sed -i -e 's/foo/bar/' -e 's/baz/qux/' src/app.ts" \
+    "awk -F'|' '{print \$2}' export.csv" \
+    "awk '/drop table/ {n++} END {print n}' migrations.sql"
+  bloque "awk 'BEGIN{system(\"flyway clean\")}'" \
+    "echo 'flyway clean' | awk '{system(\$0)}'" \
+    "sed '1e flyway clean' notes.txt" \
+    "sed 's/x/y/ew' notes.txt # flyway clean"
+  # Faux positif assumé : un sed qui cite un motif en entier est bloqué (passer par l'outil d'édition).
+  bloque 'sed -i "s/drop table/DROP TABLE IF EXISTS/" migrations/V1.sql'
+}
+@test "sed et awk : quel que soit le délimiteur ou le drapeau, la commande est analysée" {
+  d="$BATS_TEST_TMPDIR/motifs"; mkdir -p "$d"; echo 'outil purge ## purge réservée à un humain.' >"$d/equipe.conf"
+  CLAUDE_GARDE_MOTIFS="$d" cmd "sed 's|x|y|' notes.txt"; [ "$status" -eq 0 ]
+  CLAUDE_GARDE_MOTIFS="$d" cmd "rg 'outil purge' docs/"; [ "$status" -eq 0 ]
+  CLAUDE_GARDE_MOTIFS="$d" cmd "sed 's|x|outil purge|e' notes.txt"; [ "$status" -eq 2 ]
+  CLAUDE_GARDE_MOTIFS="$d" cmd "sed 's|x|outil purge|ew sortie.txt' notes.txt"; [ "$status" -eq 2 ]
+  CLAUDE_GARDE_MOTIFS="$d" cmd "sed 's#x#outil purge#ge' notes.txt"; [ "$status" -eq 2 ]
+  CLAUDE_GARDE_MOTIFS="$d" cmd "sed -f regles.sed notes.txt # outil purge"; [ "$status" -eq 2 ]
+  CLAUDE_GARDE_MOTIFS="$d" cmd "awk -f regles.awk notes.txt # outil purge"; [ "$status" -eq 2 ]
+  CLAUDE_GARDE_MOTIFS="$d" cmd "awk '{print | \"outil purge\"}' notes.txt"; [ "$status" -eq 2 ]
+}
+@test "relecture 2 : une commande maison aux mêmes initiales n'est pas prise pour Doctrine" {
+  passe 'php bin/console dossier:facture:liste' \
+    'php bin/console dev:data:dump --format=json' \
+    'php bin/console data:migrate:media --offset 0' \
+    'php bin/console dossier:document:delete'
+}
+@test "relecture 2 : environnement production, tube avec erreurs" {
+  bloque 'php bin/console doctrine:migrations:migrate --env=production -n' \
+    'APP_ENV=production php bin/console doctrine:migrations:migrate -n' \
+    'echo "DROP TABLE x" |& psql app'
+}
+@test "relecture 3 : un guillemet échappé ne ferme pas la chaîne" {
+  bloque 'awk "BEGIN{cmd=\"dropdb app\"; cmd | getline}"' \
+    'psql -c "DROP TABLE \"user\""' \
+    'bash -c "psql -c \"DROP TABLE x\""'
+  passe 'git commit -m "fix: \"a | npm publish\" retiré du script"' \
+    'psql -c "DELETE FROM \"user\" WHERE id = 1"' \
+    'jq -n "{\"cmd\": \"npm publish\"}"'
+}
+@test "relecture : abréviations Doctrine, configuration Nx, options groupées" {
+  bloque 'php bin/console d:database:drop --force' \
+    'bin/console doctrine:d:drop --force' \
+    'bin/console doc:mig:mig first' \
+    'symfony console d:f:l -n' \
+    'nx run app:deploy:production' \
+    'docker compose down -vt0' \
+    'cap production deploy'
+}
+@test "performance : heredoc de 400 lignes et 300 commandes enchaînées traités en moins de 5 s" {
+  corps=$(for i in $(seq 1 400); do echo "ligne $i : du texte ordinaire, sans rien de particulier, cinquante car."; done)
+  chaine=$(for i in $(seq 1 300); do printf 'npm test && '; done)
+  SECONDS=0
+  cmd "$(printf "cat > notes.md <<'EOF'\n%s\nEOF" "$corps")"; [ "$status" -eq 0 ]
+  cmd "${chaine}npm run lint"; [ "$status" -eq 0 ]
+  [ "$SECONDS" -lt 5 ]
+}
+
+@test "motifs infra : destruction bloquée" {
+  bloque 'docker compose down -v' \
+    'docker-compose down --volumes' \
+    'docker volume prune -f' \
+    'docker compose config' \
+    'terraform apply -auto-approve' \
+    'terraform state rm aws_s3_bucket.x' \
+    'kubectl delete ns paiement' \
+    'kubectl delete pods --all -n dev' \
+    'helm uninstall api -n prod' \
+    'aws s3 rb s3://sauvegardes --force' \
+    'aws s3 rm s3://x/ --recursive'
+}
+@test "motifs infra : travail courant autorisé" {
+  passe 'docker compose up -d' \
+    'docker compose down' \
+    'docker compose config --services' \
+    'terraform plan -out plan.tfplan' \
+    'terraform apply plan.tfplan' \
+    'kubectl get pods -n prod' \
+    'helm upgrade --install api ./chart -n staging' \
+    'aws s3 ls'
+}
+@test "motifs forge : fusion, approbation et réglages bloqués" {
+  bloque 'gh pr merge 42 --admin --squash' \
+    'gh pr review 42 --approve' \
+    'glab mr merge 42 --yes' \
+    'glab mr approve 42' \
+    'gh secret set JETON' \
+    'gh repo delete org/depot --yes'
+}
+@test "motifs forge : lecture, création et commentaire autorisés" {
+  passe 'gh pr create --draft --title x --body y' \
+    'gh pr view 42 --comments' \
+    'gh pr checks 42' \
+    'gh pr review 42 --comment --body "à corriger"' \
+    'glab mr view 42'
+}
+@test "motifs java, dotnet, python, autres : bases de départ" {
+  bloque 'flyway clean' 'mvn flyway:clean' './gradlew flywayClean' \
+    'liquibase dropAll' 'liquibase drop-all' 'mvn liquibase:dropAll' \
+    'java -jar app.jar --spring.jpa.hibernate.ddl-auto=create-drop' \
+    'mvn -B deploy' './gradlew publish' \
+    'dotnet ef database drop --force' 'dotnet ef database update 0' \
+    'dotnet user-secrets list' 'dotnet nuget push pkg.nupkg' \
+    'alembic downgrade base' 'alembic -c alembic.ini downgrade -1' \
+    'python -c "from app.db import Base, engine; Base.metadata.drop_all(engine)"' \
+    'python manage.py flush --no-input' 'twine upload dist/app.whl' 'uv publish' \
+    'php artisan migrate:fresh --seed' 'bin/rails db:drop' 'npx prisma migrate reset --force'
+  passe 'mvn -B verify' 'mvn flyway:info' 'flyway migrate' './gradlew publishToMavenLocal' \
+    'dotnet ef database update' 'dotnet ef migrations add AjoutClient' 'dotnet test' \
+    'alembic upgrade head' 'alembic revision --autogenerate -m "ajout client"' \
+    'python manage.py migrate' 'pytest -q' 'uv sync'
+}
+
+@test "motifs : règle d'équipe ajoutée dans un fichier .conf, avec exception" {
+  d="$BATS_TEST_TMPDIR/motifs"; mkdir -p "$d"
+  printf '%s\n' '# règles maison' 'app:purge-clients ## purge des clients : réservée à un humain. ## sauf= --dry-run( |$)' >"$d/equipe.conf"
+  CLAUDE_GARDE_MOTIFS="$d" cmd 'bin/console app:purge-clients --dry-run'; [ "$status" -eq 0 ]
+  CLAUDE_GARDE_MOTIFS="$d" cmd 'bin/console app:purge-clients'; [ "$status" -eq 2 ]
+  [[ $output == *"equipe.conf:2"* ]]
+}
+@test "motifs : règle sans message → tout est bloqué, l'erreur se voit" {
+  d="$BATS_TEST_TMPDIR/motifs"; mkdir -p "$d"; echo 'app:purge sans message' >"$d/equipe.conf"
+  CLAUDE_GARDE_MOTIFS="$d" cmd 'ls'; [ "$status" -eq 2 ]
+  [[ $output == *"illisible"* ]]
+}
+@test "motifs : expression invalide → bloqué" {
+  d="$BATS_TEST_TMPDIR/motifs"; mkdir -p "$d"; echo 'app:(purge ## parenthèse non fermée' >"$d/equipe.conf"
+  CLAUDE_GARDE_MOTIFS="$d" cmd 'ls'; [ "$status" -eq 2 ]
+  [[ $output == *"invalide"* ]]
+}
+@test "motifs : dossier absent → bloqué (installation incomplète)" {
+  CLAUDE_GARDE_MOTIFS="$BATS_TEST_TMPDIR/nexiste-pas" cmd 'ls'; [ "$status" -eq 2 ]
+  [[ $output == *"introuvable"* ]]
+}
+@test "motifs : dossier vide → aucune règle, rien de bloqué" {
+  d="$BATS_TEST_TMPDIR/motifs-vides"; mkdir -p "$d"
+  CLAUDE_GARDE_MOTIFS="$d" cmd 'flyway clean'; [ "$status" -eq 0 ]
+}
+
 # ---------- garde-secrets : écriture ----------
 @test "secrets : fixture sans secret autorisée" { run env GARDE_SECRETS_SANS_GITLEAKS=1 "$H/garde-secrets.sh" <"$FIX/write-ok.json"; [ "$status" -eq 0 ]; }
 @test "secrets : clé AWS bloquée" { sec "$(write_json src/a.ts "k='AKIA""Z7Q3VXNB4KD2PLMW'")"; [ "$status" -eq 2 ]; }
