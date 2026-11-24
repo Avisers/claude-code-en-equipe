@@ -241,7 +241,9 @@ passe() { local c; for c in "$@"; do cmd "$c"; [ "$status" -eq 0 ] || { echo "de
     'x=$(rg -o "dropdb app" f); trap "$x" EXIT' \
     'x=$(rg -o "dropdb app" f); python3 -c "import os;os.system('"'\$x'"')"' \
     'rg -o "dropdb app" f | { read x; $x; }' \
-    'rg -o "dropdb app" f | (read x; eval "$x")'
+    'rg -o "dropdb app" f | (read x; eval "$x")' \
+    'x=$(rg -o "dropdb app" f); echo "$x" | sh' \
+    'x=$(rg -o "dropdb app" f); cat $x | bash'
   passe 'x=$(rg -l "dropdb app" f); echo "$x"' 'x=$(rg -l "dropdb app" f); wc -l $x' 'x=$(rg -l "dropdb app" f); cat $x'
   passe 'n=$(rg -c "dropdb app" f); echo $n' \
     'n=$(grep -c "npm publish" f)' \

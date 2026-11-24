@@ -519,7 +519,7 @@ done
 
 # 3. Commandes à analyser (msegs). ctx cumule le texte complet des commandes, préfixes compris :
 # mfin[i] dit jusqu'où va le contexte de la commande i (elle-même et ce qui la précède).
-msegs=(); mfin=(); ctx=""; attente=""; attente_fin=0; derniere=""; aff_txt=""; report=0
+msegs=(); mfin=(); ctx=""; attente=""; attente_fin=0; derniere=""; aff_txt=""; report=0; lect=0
 re_lecture='^(echo|printf|wc|cat|ls|head|tail|sort|uniq|test|\[)( |$)'
 re_subst_lue='^([A-Za-z_][A-Za-z0-9_]*=|wc|test|\[)$'
 while IFS= read -r l; do
@@ -539,7 +539,15 @@ while IFS= read -r l; do
   fi
   normaliser "$l"
   if [ -z "$SEG" ]; then [ $recu -eq 1 ] && report=1; continue; fi
-  if [ -n "$aff_txt" ] && [[ $SEG == *'$'* ]] && ! [[ $SEG =~ $re_lecture ]]; then msegs+=("$aff_txt"); mfin+=("${#ctx}"); fi
+  # Un lecteur (echo $x, wc $x) ne suffit pas à rassurer : si sa sortie part par un tube vers autre
+  # chose qu'un filtre, le texte affecté est analysé (echo "$x" | sh).
+  if [ "$lect" -eq 1 ]; then
+    lect=0
+    if [ $recu -eq 1 ] && ! [[ $SEG =~ $puits ]] && ! citation "$SEG"; then msegs+=("$aff_txt"); mfin+=("${#ctx}"); fi
+  fi
+  if [ -n "$aff_txt" ] && [[ $SEG == *'$'* ]]; then
+    if [[ $SEG =~ $re_lecture ]]; then lect=1; else msegs+=("$aff_txt"); mfin+=("${#ctx}"); fi
+  fi
   # Le texte d'un echo ou printf n'est analysé que s'il part, par un tube, vers autre chose
   # qu'un filtre ou un puits (echo "DROP TABLE x" | psql).
   if [ -n "$attente" ]; then
