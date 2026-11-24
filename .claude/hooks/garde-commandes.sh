@@ -16,6 +16,9 @@ projet=${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd // empty' <<<"$input")}
 shopt -s nocasematch
 
 bloquer() { echo "Commande bloquée : $1" >&2; exit 2; }
+# Une erreur interne (variable absente, bash plus ancien ou plus récent) rendrait le code 1, que
+# Claude Code traite comme non bloquant : le hook échouerait ouvert. Tout code autre que 0 et 2 bloque.
+trap 'rc=$?; if [ $rc -ne 0 ] && [ $rc -ne 2 ]; then echo "Commande bloquée : erreur interne du hook (code $rc)." >&2; exit 2; fi' EXIT
 a() { grep -Eiq -- "$1" <<<"$cmd"; }
 
 # ---------- Découpage en segments ----------
@@ -115,7 +118,7 @@ while IFS= read -r seg; do
           esac
         done
         # Les cibles viennent de stdin : impossibles à vérifier ici.
-        if [ "${mots[0]##*/}" = rm ] && rf_options "${mots[@]}"; then
+        if [ "${mots[0]:-}" ] && [ "${mots[0]##*/}" = rm ] && rf_options "${mots[@]}"; then
           bloquer "xargs rm -rf : les cibles viennent de stdin et ne peuvent pas être vérifiées. Listez les chemins explicitement."
         fi ;;
       sh|bash|zsh|dash|ksh)
@@ -369,7 +372,7 @@ case "$source_hook" in */*) dossier_motifs=${source_hook%/*}/motifs ;; *) dossie
 dossier_motifs=${CLAUDE_GARDE_MOTIFS:-$dossier_motifs}
 [ -d "$dossier_motifs" ] || bloquer "dossier de motifs introuvable ($dossier_motifs) : installation incomplète, copiez .claude/hooks/motifs/ avec les hooks."
 
-NL=$'\n'; BT='`'; TUBE=$'\001'
+NL=$'\n'; BT='`'; TUBE=$'\001'; SUBST=$'\002'
 # shellcheck disable=SC2016 # « $( » est un séparateur littéral.
 DS='$('
 rogner() { R=${1#"${1%%[![:space:]]*}"}; R=${R%"${R##*[![:space:]]}"}; }
@@ -379,9 +382,43 @@ cite='^(rg|grep|egrep|fgrep|jq|yq)( |$)|^git (-[^ ]+ ([^- ][^ ]* )?)*(commit|log
 # Seuls des outils qui ne savent rien lancer figurent ici. sed, awk, ag et ack en sont absents :
 # ils peuvent exécuter un programme (commande e de sed, system d'awk, option de pagination),
 # et aucune liste de syntaxes à risque ne serait complète. Ils sont analysés comme les autres.
-citation() { [[ $1 =~ $cite ]]; }
+# Options qui font lancer un programme à une commande de citation : git -c core.pager=…, git grep -O,
+# --ext-diff, --textconv, --exec-path ; rg --pre. Une commande qui en porte une est analysée.
+re_git_opts='^git ((-[^ ]+ ([^- ][^ ]* )?)*)(commit|log|grep|show|blame|diff|tag|notes)( |$)'
+re_git_open=' (-[A-Za-z]*O[^ ]*|--op[a-z-]*)( |=|$)'
+re_git_exec=' (-O[^ ]*|--open-files-in-pager[^ ]*|--ext-diff|--textconv)( |$)'
+re_git_pre='(^| )(-c|--config-env[^ ]*|--exec-path[^ ]*)( |$)'
+re_rg_pre='^rg (.* )?--pre(-glob)?( |=|$)'
+# git grep -O, --open-files-in-pager et rg --pre lancent le programme qu'on leur donne : bloqués d'emblée
+# (le programme peut être collé à l'option, -O"dropdb app", et échapper aux motifs).
+option_exec() {
+  shopt -u nocasematch
+  local r=1
+  if [[ $1 =~ $re_git_opts ]] && [ "${BASH_REMATCH[4]}" = grep ] && [[ $1 =~ $re_git_open ]]; then r=0; fi
+  if [[ $1 =~ $re_rg_pre ]]; then r=0; fi
+  shopt -s nocasematch
+  return $r
+}
+citation() {
+  [[ $1 =~ $cite ]] || return 1
+  # Les options distinguent -c de -C et -O de -o : la casse compte ici.
+  shopt -u nocasematch
+  local r=0
+  if [[ $1 =~ $re_git_opts ]]; then
+    local avant_sub=${BASH_REMATCH[1]}
+    if [[ $avant_sub =~ $re_git_pre ]] || [[ $1 =~ $re_git_exec ]]; then r=1; fi
+  fi
+  if [[ $1 =~ $re_rg_pre ]]; then r=1; fi
+  shopt -s nocasematch
+  return $r
+}
+# --help n'exempte que « commande [mots] --help » : aucune option avant lui, et pas un interpréteur
+# (sh -c "dropdb --help; dropdb app" ne doit pas passer).
+re_aide='^[^ -][^ ]*( [^ -][^ ]*){0,4} (--help|-help)( |$)'
+re_interp='^(sh|bash|zsh|dash|ksh|eval|source|\.)( |$)'
+aide() { [[ $1 =~ $re_aide ]] && ! [[ $1 =~ $re_interp ]]; }
 # Commandes qui ne font qu'écrire ou afficher ce qu'elles reçoivent.
-puits='^(tee|cat|pbcopy|wc|head|tail|sort|less|more)( |$)'
+puits='^(tee|cat|pbcopy|wc|head|tail|sort|uniq|nl|cut|less|more)( |$)'
 re_affiche='^(echo|printf)( |$)'
 
 # Normalise le texte d'une commande. COMPLET : mots séparés par une espace, préfixes compris.
@@ -419,9 +456,22 @@ while IFS= read -r l || [ -n "$l" ]; do
     fin=${BASH_REMATCH[3]}
     # 2 : délimiteur entre guillemets, corps inerte ; 1 : sans guillemets, substitutions exécutées.
     if [ -n "${BASH_REMATCH[2]}" ]; then inerte=2; else inerte=1; fi
-    lecteur=${l%%<<*}; lecteur=${lecteur##*[;&|(]}
+    avant=${l%%<<*}
+    lecteur=${avant##*[;&|(]}
     normaliser "${lecteur//[\"\'\\]/}"
-    if [[ $SEG =~ $puits ]] || citation "$SEG"; then
+    # Une substitution ouverte avant le heredoc ($( ), ` `, <( ), { ) n'est tolérée que dans un argument
+    # d'une commande de message : git commit -m "$(cat <<'EOF' … )". Ailleurs elle peut exécuter ce que
+    # le heredoc produit (sh -c "$(cat <<EOF …)") : le corps reste analysé.
+    ouvre=1; ouvrants='[(`{]'
+    if [[ $avant == *'('* || $avant == *"$BT"* || $avant == *'{'* ]]; then
+      # shellcheck disable=SC2295 # ouvrants est volontairement un motif.
+      pre=${avant%%$ouvrants*}
+      pre=${pre//[\"\'\\]/}; pre=${pre%\$}; pre=${pre%[<>]}
+      normaliser "${pre##*[;&|]}"
+      citation "$SEG" || ouvre=0
+      normaliser "${lecteur//[\"\'\\]/}"
+    fi
+    if [ $ouvre -eq 1 ] && { [[ $SEG =~ $puits ]] || citation "$SEG"; }; then
       muet=$inerte
       aval=${l#*<<}; aval=${aval//'||'/;}; aval=${aval%%;*}; aval=${aval%%&&*}
       while [[ $aval == *'|'* ]]; do
@@ -436,9 +486,14 @@ done <<<"$cmd"
 
 # 2. Découpe en commandes hors guillemets : le « | » de rg "a|b" ne coupe pas, et un SQL entre
 # guillemets reste entier. Dans des guillemets doubles, $( et ` ouvrent quand même une commande.
-# Une commande qui reçoit un tube est marquée en tête par TUBE.
+# Une commande qui reçoit un tube est marquée en tête par TUBE ; une commande placée dans une
+# substitution ($( ), ` `, <( ), >( )) l'est par SUBST : sa sortie peut être exécutée.
 couper() {
   local x=${1//\\$NL/ } sep
+  x=${x//'{}'/@@}
+  for sep in "$DS" "$BT" '<('; do x=${x//"$sep"/$NL$SUBST}; done
+  x=${x//'>('/$NL$SUBST$TUBE}
+  x=${x//'>&'/'>@'}; x=${x//'&>'/'@>'}
   for sep in '&&' '||' ';'; do x=${x//"$sep"/$NL}; done
   x=${x//'|&'/|}
   x=${x//|/$NL$TUBE}
@@ -456,7 +511,7 @@ while :; do
   dedans=${queue%%"$q"*}
   if [ "$dedans" = "$queue" ]; then queue=""; else queue=${queue:$((${#dedans} + 1))}; fi
   dedans=${dedans//$NL/ }
-  if [ "$q" = '"' ]; then dedans=${dedans//"$DS"/$NL}; dedans=${dedans//"$BT"/$NL}; fi
+  if [ "$q" = '"' ]; then dedans=${dedans//"$DS"/$NL$SUBST}; dedans=${dedans//"$BT"/$NL$SUBST}; fi
   # Guillemets imbriqués et parenthèses deviennent des espaces : system("flyway clean") → system flyway clean.
   dedans=${dedans//[\"\'()]/ }
   decoupe+=${dedans//\\/}
@@ -464,26 +519,53 @@ done
 
 # 3. Commandes à analyser (msegs). ctx cumule le texte complet des commandes, préfixes compris :
 # mfin[i] dit jusqu'où va le contexte de la commande i (elle-même et ce qui la précède).
-msegs=(); mfin=(); ctx=""; attente=""; attente_fin=0
+msegs=(); mfin=(); ctx=""; attente=""; attente_fin=0; derniere=""; aff_txt=""; report=0
+re_lecture='^(echo|printf|wc|cat|ls|head|tail|sort|uniq|test|\[)( |$)'
+re_subst_lue='^([A-Za-z_][A-Za-z0-9_]*=|wc|test|\[)$'
 while IFS= read -r l; do
-  recu=0
+  recu=0; subst=0
+  if [ "$report" -eq 1 ]; then recu=1; report=0; fi
   case "$l" in *"$TUBE"*) recu=1; l=${l//"$TUBE"/} ;; esac
+  case "$l" in *"$SUBST"*) subst=1; l=${l//"$SUBST"/} ;; esac
+  precedent=$derniere; derniere=$l
+  # La sortie d'une recherche placée dans une substitution n'est exécutée que si la substitution
+  # est un mot de commande ou l'argument d'un interpréteur. Affectation seule (n=$(rg …)), wc, test :
+  # la sortie n'est que lue, la citation reste exemptée. Le texte est alors gardé (aff_txt) et analysé
+  # si une commande suivante exécute une variable ($x, eval).
+  lu=0
+  if [ $subst -eq 1 ]; then
+    rogner "$precedent"
+    if [[ $R =~ $re_subst_lue ]]; then subst=0; lu=1; fi
+  fi
   normaliser "$l"
-  [ -z "$SEG" ] && continue
+  if [ -z "$SEG" ]; then [ $recu -eq 1 ] && report=1; continue; fi
+  if [ -n "$aff_txt" ] && [[ $SEG == *'$'* ]] && ! [[ $SEG =~ $re_lecture ]]; then msegs+=("$aff_txt"); mfin+=("${#ctx}"); fi
   # Le texte d'un echo ou printf n'est analysé que s'il part, par un tube, vers autre chose
   # qu'un filtre ou un puits (echo "DROP TABLE x" | psql).
   if [ -n "$attente" ]; then
     if [ $recu -eq 0 ]; then
       attente=""
     elif ! [[ $SEG =~ $puits ]] && ! citation "$SEG"; then
-      msegs+=("$attente"); mfin+=("$attente_fin"); attente=""
+      msegs+=("$attente"); mfin+=("$attente_fin")
+      # Une option collée (--format=dropdb app, --pretty=format:dropdb app ; format: tformat: sont retirés) : le mot est aussi cherché séparé.
+      if [[ $attente == *=* ]]; then v=${attente//=/ }; msegs+=("${v//format:/ }"); mfin+=("$attente_fin"); fi
+      attente=""
     fi
   fi
-  citation "$SEG" && continue
-  case " $SEG " in *' --help '*|*' -help '*) continue ;; esac
+  # Une recherche ou un message dont le texte part par un tube vers un interpréteur est analysé
+  # comme un echo : rg "dropdb app" f | sh exécute ce que rg affiche.
+  # Dans une substitution, la sortie est exécutée : la commande n'est plus une simple citation.
+  if option_exec "$SEG"; then bloquer "option qui lance un programme (git grep -O, --open-files-in-pager, rg --pre) : $SEG"; fi
+  if [ $subst -eq 0 ] && citation "$SEG"; then
+    if [ $lu -eq 1 ]; then aff_txt+=" $SEG"; fi
+    if [ -z "$attente" ]; then attente=$SEG; attente_fin=${#ctx}; fi
+    continue
+  fi
+  aide "$SEG" && continue
   if [[ $SEG =~ $re_affiche ]]; then attente=$SEG; attente_fin=${#ctx}; continue; fi
   ctx+=" $COMPLET "
   msegs+=("$SEG"); mfin+=("${#ctx}")
+  if [[ $SEG == *=* ]]; then v=${SEG//=/ }; msegs+=("${v//format:/ }"); mfin+=("${#ctx}"); fi
 done <<<"$decoupe"
 # Toutes les commandes bout à bout, chacune entourée d'espaces : sert de pré-filtre aux règles.
 joint=""
