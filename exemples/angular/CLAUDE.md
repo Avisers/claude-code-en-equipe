@@ -20,6 +20,11 @@
 - Ajouter une dépendance npm.
 - Désactiver une règle ESLint ou passer un fichier en `any`.
 
+## Hook garde-commandes (`.claude/hooks/motifs/angular.conf`)
+- Restent à la main d'un humain ou du pipeline : `ng deploy`, `npm publish`, changement de registre npm.
+- Bloquées parce qu'elles cassent l'arbre de dépendances : `ng update --force`, `ng update --allow-dirty`, `npm audit fix --force`. Une montée de version se fait une majeure à la fois, sur un arbre git propre.
+- Un script de `package.json` n'est pas analysé : ne cachez pas un déploiement derrière `npm run deploy`.
+
 ## Hook qualité (`qualite.sh`)
 - Par défaut : aucun pour TypeScript (seul `shellcheck` pour les scripts). Le hook tourne hors du bac à sable, il n'exécute donc aucun outil fourni par le dépôt.
 - Outils du projet (`node_modules/.bin/eslint`) : uniquement avec `export CLAUDE_QUALITE_OUTILS_PROJET=1`, sur un dépôt de confiance et en local.

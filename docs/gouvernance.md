@@ -52,6 +52,8 @@ refuse des commandes légitimes qui citent un fichier de secrets ; seule l'initi
 | Écritures par Bash | `echo … > fichier`, `sed -i`, `python -c` : ni `garde-secrets.sh` ni `garde-branche.sh` ne les voient | Branches protégées côté forge, gitleaks en CI |
 | Lecture de secrets hors liste | Outil de lecture absent de la liste (`dd`, `python -c open()`), fichier de secrets au nom inhabituel | `permissions.deny` gérées, secrets hors du poste (coffre) |
 | Levée de `garde-branche` par Bash | `garde-commandes.sh` refuse les écritures visibles vers `.claude/branche-libre` (nom littéral, guillemets, jokers), mais une construction lexicale (`f=branche-; touch .claude/${f}libre`, script écrit puis lancé) crée le fichier sans qu'il voie le nom | **Branches protégées côté forge** (pas de push direct ni forcé sur main/develop, MR obligatoire) : c'est le vrai garde-fou, la garde locale n'est qu'un rappel |
+| Commande cachée dans un script du projet | `make deploy`, `composer run purge`, `npm run deploy` : les motifs de `garde-commandes.sh` lisent la ligne de commande, pas le script appelé | Revue du `Makefile`, de `composer.json` et de `package.json` ; bac à sable ; droits du poste limités au développement |
+| Contexte implicite | `helm uninstall api` ou `kubectl delete pod x` quand le contexte courant est la production sans que la commande le dise | Accès Kubernetes du poste limité au développement ; déploiement par le pipeline |
 | Masquage du journal | Valeur sensible sans nom révélateur | `OTEL_LOG_TOOL_DETAILS=0`, rétention courte du journal |
 
 Les hooks du projet sont modifiables par quiconque modifie le dépôt : sur les postes, voir
