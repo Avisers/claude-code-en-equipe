@@ -80,6 +80,7 @@ cp -n "$KIT/CLAUDE.md" .   # ou un fichier de exemples/<stack>/CLAUDE.md
 mkdir -p tests && cp -r "$KIT/tests/." tests/
 chmod +x .claude/hooks/*.sh
 printf '.claude/journal/\n.claude/branche-libre\n.claude/settings.local.json\n' >> .gitignore
+rm -rf "$KIT"
 ```
 
 Puis remplissez `CLAUDE.md` et adaptez les commandes de `qualite.sh` à votre outillage.
