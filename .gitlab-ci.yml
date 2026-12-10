@@ -1,5 +1,5 @@
 # Équivalent GitLab de .github/workflows/verif.yml.
-# La revue IA se fait en local, dans la session du développeur, avant push (/pr) : aucune clé en CI.
+# La revue IA se fait en local, dans la session du développeur, avant push (/revue-locale) : aucune clé en CI.
 stages: [verif]
 
 workflow:

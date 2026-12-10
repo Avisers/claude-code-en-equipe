@@ -65,7 +65,7 @@ jobs:
         run: |
           set -euo pipefail
           git ls-files -z '*.json' '.*.json' | xargs -0 -n1 jq empty
-      - name: Frontmatter YAML des commandes, agents et skills
+      - name: Frontmatter YAML des agents et skills
         run: python3 .github/scripts/frontmatter.py
       - name: markdownlint
         run: npx --yes markdownlint-cli2@0.17.2 "**/*.md" "#node_modules"
