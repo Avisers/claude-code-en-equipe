@@ -7,6 +7,12 @@
 - Rôle de l'application : <une phrase>
 - Stack : <langage, framework et versions exactes>
 - Lancer le projet : `<commande>` · Tests : `<commande>` · Lint : `<commande>`
+- Types : `<commande>` · Architecture : `<commande ou « sans objet »>` · Mutation : `<outil ou « à la main »>`
+
+## Workflow
+- Chaque ticket suit `docs/workflow/README.md` : `/us <CLE>` enchaîne tout, ou une skill par étape.
+- Le plan validé vit dans `docs/us/<CLE>/plan.md` ; DoR, checklists et règles de revue dans `.claude/skills/`.
+- Branche de base : `<main>` · Branche de prod pour les correctifs urgents : `<tag ou branche>`.
 
 ## Conventions
 - <nommage, structure des dossiers, style imposé>

@@ -125,8 +125,8 @@ elles ne remplacent ni le bac à sable (`sandbox`) ni la revue humaine
 
 ## Revue IA : en local, pas en CI
 
-La revue Claude tourne dans la session du développeur, avant push (`/pr`, étape 2) : agents
-`verificateur` et `relecteur-securite` sur le diff local. Aucune clé d'API n'est stockée sur la forge,
+La revue Claude tourne dans la session du développeur, avant push (`/revue-locale`, étape 3.4
+du workflow) : agents `verificateur` et `relecteur-securite` neufs sur le diff local. Aucune clé d'API n'est stockée sur la forge,
 aucun job CI n'appelle de modèle : la CI ne fait que des vérifications déterministes (`verif`).
 
 ## Vérifier sur un poste

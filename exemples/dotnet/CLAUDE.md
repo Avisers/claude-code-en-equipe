@@ -3,6 +3,7 @@
 ## Projet
 - Stack : .NET 8, ASP.NET Core (Web API), Entity Framework Core, SQL Server ou PostgreSQL.
 - Lancer : `dotnet run --project src/Api` · Tests : `dotnet test` · Style : `dotnet format` · Build : `dotnet build -warnaserror`
+- Types : `dotnet build -warnaserror` · Architecture : tests NetArchTest si présents · Mutation : `dotnet stryker --since:main` si installé, sinon à la main
 
 ## Conventions
 - Projets séparés : `Api`, `Application`, `Domain`, `Infrastructure` ; dépendances orientées vers le domaine.
