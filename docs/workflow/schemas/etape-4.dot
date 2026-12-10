@@ -1,0 +1,57 @@
+digraph e4 {
+  graph [rankdir=TB, bgcolor="#F1F1F1", fontname="Noto Sans", fontsize=22, pad=0.6, nodesep=0.5, ranksep=0.45, splines=spline, newrank=true, labelloc=t, labeljust=l,
+         label="Étape 4 — Revue, en quatre sous-étapes"];
+  node [fontname="Noto Sans", fontsize=15, color="#1E1E1E", penwidth=1.6, shape=box, style="rounded,filled", fillcolor="#ACA6F8", margin="0.25,0.14"];
+  edge [fontname="Noto Sans", fontsize=12, color="#1E1E1E", penwidth=1.2, arrowsize=0.7];
+
+  deb [label="◀ Tout vert en local (étape 3)", fillcolor="#FFDD33"];
+
+  subgraph cluster_a {
+    label="4.1 Publier — le relecteur aura-t-il tout pour juger ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
+    com  [label="Commits lisibles dans l'ordre\nfilet · code · fichiers générés à part"];
+    mr   [label="Push · MR en DRAFT\ndescription : besoin · CA/RG → tests · captures\nrisque · déploiement · vérifié à la main"];
+    tic  [label="Ticket « en revue »\nlié à la MR"];
+  }
+  subgraph cluster_b {
+    label="4.2 Faire passer la CI — ça passe ailleurs que sur mon poste ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
+    ci   [label="Pipeline\nvert ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    diag [label="Diagnostic : code · local≠CI\ntest instable · infrastructure\n→ correction · push\njamais affaiblir · ≤ 2 tours, puis ⏸ dev"];
+  }
+  subgraph cluster_c {
+    label="4.3 Tester à la main — ça marche pour un utilisateur ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
+    man  [label="Tests manuels du dev\nchaque CA · erreurs · vide · droits\nmobile · écrans voisins"];
+    ok   [label="⏸ OK pour\nle dev ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+    petit[label="Petit défaut\n→ correction directe\n→ push, retour en 4.2", fillcolor="#FFFFFF"];
+    ready[label="MR passée en READY\npar le dev"];
+  }
+  subgraph cluster_d {
+    label="4.4 Faire relire et fusionner — un humain l'accepte-t-il ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
+    rev  [label="⏸ Revue humaine du lead\nd'abord la description\npuis le diff selon le risque"];
+    rem  [label="Remarques ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    corr [label="Répondre à chaque remarque\ncorriger · push · CI verte\ntests manuels si écran changé\nnouvelle demande de revue"];
+    app  [label="⏸ Approbation\nbranche à jour · merge\nticket à l'état suivant"];
+  }
+
+  e3   [label="◀ Retour à l'étape 3\nanomalie : test qui la reproduit\npuis correction", fillcolor="#FFFFFF"];
+  e2   [label="◀ Remarque de fond\n→ plan (étape 2)", fillcolor="#FFFFFF"];
+  fin  [label="▶ Étape 5 — Validation\n(hors périmètre)", fillcolor="#FFDD33"];
+
+  deb -> com -> mr -> tic -> ci;
+  ci -> diag [label=" non"]; diag -> ci [constraint=false];
+  ci -> man [label=" oui"];
+  man -> ok;
+  ok -> e3 [label=" anomalie"];
+  ok -> petit [label=" petit défaut"];
+  ok -> ready [label=" oui"];
+  ready -> rev -> rem;
+  rem -> corr [label=" oui"];
+  corr -> rev [constraint=false];
+  corr -> e2 [style=dashed, label=" fond"];
+  rem -> app [label=" non"];
+  app -> fin;
+
+  { rank=same; ci; diag; }
+  { rank=same; ok; e3; }
+  { rank=same; rem; corr; }
+  { rank=same; app; e2; }
+}
