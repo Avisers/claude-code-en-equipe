@@ -1,7 +1,9 @@
 ---
+name: incident
 description: Analyser un incident depuis une issue Sentry — stacktrace, hypothèses, reproduction, correctif, post-mortem sans blâme
-argument-hint: <URL ou identifiant d'issue Sentry | description de l'incident>
-allowed-tools: Read, Grep, Glob, Edit, Write, Bash(git log:*), Bash(git blame:*), Bash(git show:*), Bash(git diff:*), mcp__sentry__*, mcp__atlassian__*
+argument-hint: "<URL ou identifiant d'issue Sentry | description de l'incident>"
+disable-model-invocation: true
+allowed-tools: Read, Grep, Glob, Edit, Write, Bash(git log:*), Bash(git blame:*), Bash(git show:*), Bash(git diff:*)
 ---
 Incident : $ARGUMENTS
 
@@ -24,7 +26,7 @@ avec l'indice qui la soutient et le test qui la réfuterait.
 
 ## 4. Correctif ⏸
 Présente le correctif envisagé et attends mon accord. Selon l'urgence, enchaîne
-avec `/hotfix` (prod) ou `/ticket` (flux normal). Délègue la réfutation à l'agent `verificateur`.
+avec `/hotfix` (prod) ou `/us` (workflow de base). Délègue la réfutation à l'agent `verificateur`.
 
 ## 5. Post-mortem sans blâme
 Rédige le post-mortem avec ce modèle. On décrit des systèmes et des décisions,
