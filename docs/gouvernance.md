@@ -60,7 +60,7 @@ Les hooks du projet sont modifiables par quiconque modifie le dépôt : sur les 
 `allowManagedHooksOnly` dans [`entreprise/README.md`](../entreprise/README.md).
 
 Aucune clé d'API n'est confiée à la CI : la revue IA se fait en local, avant push, dans la session
-du développeur (`/pr`).
+du développeur (`/revue-locale`, étape 3.4 du workflow).
 
 ## 2. Données envoyées et rétention
 
