@@ -1,0 +1,29 @@
+digraph e1 {
+  graph [rankdir=TB, bgcolor="#F1F1F1", fontname="Noto Sans", fontsize=22, pad=0.6, nodesep=0.6, ranksep=0.5, splines=spline, newrank=true, labelloc=t, labeljust=l];
+  node [fontname="Noto Sans", fontsize=15, color="#1E1E1E", penwidth=1.6, shape=box, style="rounded,filled", fillcolor="#ACA6F8", margin="0.25,0.14"];
+  edge [fontname="Noto Sans", fontsize=12, color="#1E1E1E", penwidth=1.2, arrowsize=0.7];
+  label="Étape 1 — Cadrage";
+  besoin [label="Besoin métier\nqui est gêné · quand · combien ça coûte\npriorité décidée par le PO", fillcolor="#FFDD33"];
+  us     [label="US rédigée par le PO\ntitre · récit « afin de… » · contexte\nCA1… en Étant donné / Quand / Alors\nRG1… avec exemples chiffrés\nhors périmètre · pièces · questions ouvertes", fillcolor="#F6B6F0"];
+  affi   [label="Affinage PO + devs + QA\n1. présentation  2. questions\n3. exemples (example mapping)\n4. découpage vertical  5. impacts\n6. estimation  7. checklist DoR"];
+  dec    [label="⏸ DoR cochée\npar l'équipe ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+  retour [label="Reste en affinage, raison écrite\l• question ouverte → PO, responsable, échéance\l• trop grosse → découpage, chaque morceau repasse la DoR\l• inconnu technique → spike timeboxé\l• dépendance non levée → l'US attend\l"];
+  ready  [label="US Ready\nréalisable sans question de fond au PO\npérimètre fermé · éléments fournis\nrien ne bloque · tient dans un sprint", fillcolor="#FFFFFF"];
+  plan   [label="Sprint planning\nUS Ready seulement · objectif de sprint"];
+  fin    [label="▶ Étape 2 — Conception", fillcolor="#FFDD33"];
+
+  dor    [label="DoR écrite une fois\npar l'équipe\nrevue en rétro", fillcolor="#FFFFFF", fontsize=13, margin="0.2,0.1"];
+  ia     [label="IA : ambiguïtés, exemples,\nconfrontation au code\n→ questions au PO", fillcolor="#FFFFFF", fontsize=13, margin="0.2,0.1"];
+  amb    [label="◀ Ambiguïté métier\nremontée par l'étape 2", fillcolor="#FFFFFF", fontsize=13, margin="0.2,0.1"];
+
+  besoin -> us -> affi -> dec;
+  dec -> ready [label=" oui"]; ready -> plan -> fin;
+  dec -> retour [label=" non"];
+  retour:n -> affi:e [xlabel="reprise ", color="#666666", constraint=false];
+
+  ia -> us [style=dashed]; dor -> dec [style=dashed];
+  amb -> us [style=dashed, constraint=false];
+
+  { rank=same; ia; us; amb; }
+  { rank=same; dor; dec; retour; }
+}
