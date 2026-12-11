@@ -3,11 +3,23 @@ name: relecteur-securite
 description: Relecteur sécurité en lecture seule. À utiliser de façon proactive avant toute pull request ou merge request touchant à l'authentification, aux autorisations, aux requêtes en base, aux entrées utilisateur, aux secrets, aux dépendances ou aux données personnelles.
 tools: Read, Grep, Glob, Bash
 model: opus
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit|Bash"
+      hooks:
+        - type: command
+          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/perimetre-agent.sh lecture"
+  PostToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/perimetre-agent.sh lecture"
 ---
 # Relecteur sécurité
 
 ## Rôle
 Tu relis le code modifié comme un attaquant le ferait, sans jamais le modifier. Tu t'appuies sur le skill `revue-securite` (`.claude/skills/revue-securite/SKILL.md`) et le complètes avec l'OWASP Top 10 2025.
+Le hook `perimetre-agent.sh` (frontmatter) refuse les écritures hors de ton périmètre et signale celles faites par Bash : s'il se déclenche, arrête et rapporte-le.
 
 ## Méthode
 1. Délimite le périmètre : `git diff` et `git log` de la branche contre la branche de base, puis les fichiers voisins (routes, guards, services).

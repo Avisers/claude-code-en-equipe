@@ -7,7 +7,8 @@ Les clés utilisées sont celles de la documentation officielle
 
 | Fichier | Rôle | Destination |
 |---|---|---|
-| `managed-settings.json` | Politique imposée : permissions refusées, mode bypass désactivé, MCP autorisés, télémétrie OTel, rétention locale | Répertoire système (ci-dessous) ou MDM |
+| `managed-settings.strict.json` | Profil strict : même politique, plus hooks et règles de permission imposés (`allowManagedHooksOnly`, `allowManagedPermissionRulesOnly` à `true`) | Même emplacement, à la place du précédent |
+| `managed-settings.json` | Profil équipe. Politique imposée : permissions refusées, mode bypass désactivé, MCP autorisés, télémétrie OTel, rétention locale | Répertoire système (ci-dessous) ou MDM |
 | `mcp.json.exemple` | Serveurs MCP Jira/Confluence, GitLab, GitHub, Sentry, SonarQube, jetons par `${VAR}` | Copier en `.mcp.json` à la racine du projet |
 | `bedrock.env.exemple` | Variables pour Amazon Bedrock | Bloc `env` géré ou environnement du poste |
 | `vertex.env.exemple` | Variables pour Google Cloud Agent Platform (ex-Vertex AI) | Idem |
@@ -105,7 +106,21 @@ deux fichiers ensemble : la commande doit être identique au caractère près, s
 | Jira/Confluence Server ou Data Center | `ghcr.io/sooperset/mcp-atlassian:0.24.7`, variables `JIRA_PERSONAL_TOKEN` / `CONFLUENCE_PERSONAL_TOKEN` (projet communautaire) | [sooperset/mcp-atlassian](https://github.com/sooperset/mcp-atlassian) |
 | SonarQube | Image officielle `sonarsource/sonarqube-mcp:2026.5.1`, variables `SONARQUBE_TOKEN` + `SONARQUBE_URL` (serveur) ou `SONARQUBE_ORG` (Cloud). **Corrigé** : `mcp/sonarqube` (copie du catalogue Docker, tag `latest` seul) remplacé par l'image de l'éditeur | [SonarSource/sonarqube-mcp-server](https://github.com/SonarSource/sonarqube-mcp-server) |
 
-### `allowManagedHooksOnly` : pourquoi `false`, et comment passer à `true`
+### Deux profils : équipe ou strict
+
+| | Profil équipe (`managed-settings.json`) | Profil strict (`managed-settings.strict.json`) |
+|---|---|---|
+| Hooks | Ceux du dépôt (`.claude/settings.json`), modifiables par l'équipe | Seuls ceux de la DSI, dans `/etc/claude-code/hooks/` |
+| Règles de permission | DSI + dépôt + utilisateur | DSI uniquement |
+| Serveurs MCP | Liste de la DSI | Liste de la DSI |
+| Bac à sable | Imposé | Imposé |
+| Un dépôt peut affaiblir les gardes | Oui (retirer un hook, ajouter un `allow`) | Non |
+| Prérequis | Aucun | Déployer les hooks (étape 1 ci-dessous) ; adapter les chemins sous macOS et Windows |
+
+Limite du profil strict : les hooks déclarés dans le frontmatter des agents (`perimetre-agent.sh`) sont des hooks de
+dépôt, donc ignorés ; le périmètre des agents repose alors sur le bac à sable et la revue.
+
+### `allowManagedHooksOnly` : pourquoi `false` dans le profil équipe, et comment passer à `true`
 
 Avec `true`, seuls les hooks définis dans la politique gérée s'exécutent : ceux du kit, déclarés dans
 `.claude/settings.json` de chaque dépôt, seraient ignorés et les gardes disparaîtraient. Avec `false`,
@@ -117,7 +132,7 @@ en revanche, un dépôt peut aussi retirer ou affaiblir ses propres hooks. Pour 
    `garde-commandes.sh` bloque toutes les commandes et le signale.
 2. Recopiez le bloc `hooks` de `.claude/settings.json` dans `managed-settings.json`, en remplaçant
    `"$CLAUDE_PROJECT_DIR"/.claude/hooks/…` par ces chemins absolus.
-3. Mettez `allowManagedHooksOnly` à `true`, validez avec `jq .`, testez sur un poste pilote (`/hooks`
+3. Ou partez de `managed-settings.strict.json`, qui fait déjà les étapes 2 et 3 pour Linux. Mettez `allowManagedHooksOnly` à `true`, validez avec `jq .`, testez sur un poste pilote (`/hooks`
    doit lister les hooks gérés), puis diffusez.
  Les règles `Bash(...)` filtrent la commande **telle qu'écrite** :
 elles ne remplacent ni le bac à sable (`sandbox`) ni la revue humaine

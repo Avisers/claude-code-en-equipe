@@ -57,9 +57,10 @@ Le détail, les fiches de chaque étape et les schémas sont dans [docs/workflow
 | `.claude/settings.json` | Permissions partagées et branchement des hooks |
 | `.claude/skills/` | Une skill par action du workflow (`/us`, `/cadrage`, `/conception`, `/revue-plan`, `/filet`, `/realisation`, `/mutation`, `/verif`, `/revue-locale`, `/mr`, `/ci`, `/remarques`, `/revue-pr`), hors workflow (`/hotfix`, `/incident`, `/adr`, `/onboarding`, `/dette`) et `revue-securite` ; modèles d'équipe à côté (DoR, gabarits, checklists) |
 | `.claude/agents/` | Sous-agents : `relecteur-plan`, `verificateur`, `correcteur`, `relecteur-securite`, `testeur`, `architecte` |
-| `.claude/hooks/` | `garde-secrets.sh`, `qualite.sh`, `garde-commandes.sh`, `garde-branche.sh`, `journal.sh` ; tests dans `tests/hooks.bats` |
+| `.claude/hooks/` | `garde-secrets.sh`, `qualite.sh`, `garde-commandes.sh`, `garde-branche.sh`, `journal.sh`, `perimetre-agent.sh` (périmètre d'écriture des agents) ; tests dans `tests/hooks.bats` |
 | `.claude/hooks/motifs/` | Commandes bloquées par stack : Symfony, Angular, bases de données, infrastructure, forge, Java, .NET, Python |
-| `entreprise/managed-settings.json` | Politique imposée par la DSI (déploiement MDM) |
+| `entreprise/managed-settings.json` | Politique imposée par la DSI, profil équipe : hooks et règles du dépôt actifs (déploiement MDM) |
+| `entreprise/managed-settings.strict.json` | Profil strict : seuls les hooks et règles de la DSI s'appliquent |
 | `entreprise/mcp.json.exemple` | Serveurs MCP : Jira, Confluence, GitLab, GitHub, Sentry, SonarQube |
 | `entreprise/*.env.exemple` | Bedrock, Vertex AI, OpenTelemetry |
 | `docs/gouvernance.md` | Gouvernance : données, droits, audit, conformité |
@@ -76,8 +77,9 @@ Le détail, les fiches de chaque étape et les schémas sont dans [docs/workflow
 
 ```bash
 # depuis la racine de votre projet
+VERSION=v2.0.0   # un tag publié ; pour tester une branche ou un SHA, voir ci-dessous
 KIT=$(mktemp -d)
-git clone --depth 1 https://github.com/Avisers/claude-code-en-equipe "$KIT"
+git clone --depth 1 --branch "$VERSION" https://github.com/Avisers/claude-code-en-equipe "$KIT"
 [ -d .claude ] && cp -r .claude .claude.sauvegarde   # si un .claude/ existe déjà
 cp -r "$KIT/.claude" .
 cp -n "$KIT/CLAUDE.md" .   # ou un fichier de exemples/<stack>/CLAUDE.md
@@ -87,6 +89,10 @@ chmod +x .claude/hooks/*.sh
 printf '.claude/journal/\n.claude/branche-libre\n.claude/settings.local.json\n' >> .gitignore
 rm -rf "$KIT"
 ```
+
+Le tag fige la version : deux installations du même tag donnent les mêmes fichiers, quelle que soit la
+branche par défaut. Pour essayer une branche, `VERSION=<nom-de-branche>` suffit ; pour un SHA précis, remplacez
+le clone par `git clone https://github.com/Avisers/claude-code-en-equipe "$KIT" && git -C "$KIT" checkout <sha>`.
 
 Puis remplissez `CLAUDE.md` (dont les commandes de types, d'architecture et de mutation) et adaptez les commandes
 de `qualite.sh` à votre outillage. Les modèles d'équipe (DoR, checklists, règles de revue) sont dans

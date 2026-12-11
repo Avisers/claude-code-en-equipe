@@ -742,3 +742,30 @@ piege() { mkdir -p "$PROJ/$(dirname "$1")"; printf '#!/bin/sh\ntouch "%s/PIEGE";
   command -v gofmt >/dev/null || skip "gofmt absent"
   printf 'package main\nfunc  main(){}\n' >"$PROJ/a.go"
   run "$H/qualite.sh" <<<"$(jq -cn --arg f "$PROJ/a.go" '{tool_input:{file_path:$f}}')"; [ "$status" -eq 2 ]; }
+
+# ---------- perimetre-agent ----------
+per_init() { git -C "$PROJ" init -q; mkdir -p "$PROJ/src" "$PROJ/tests"; echo a >"$PROJ/src/app.php"; git -C "$PROJ" add -A; git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm init; }
+per_write() { run "$H/perimetre-agent.sh" "$1" <<<"$(write_json "$2" x)"; }
+per_bash() { # $1 mode, $2 commande exécutée entre Pre et Post
+  jq -cn '{tool_name:"Bash",hook_event_name:"PreToolUse",tool_use_id:"t1",tool_input:{command:"x"}}' | "$H/perimetre-agent.sh" "$1"
+  (cd "$PROJ" && eval "$2")
+  run "$H/perimetre-agent.sh" "$1" <<<"$(jq -cn '{tool_name:"Bash",hook_event_name:"PostToolUse",tool_use_id:"t1",tool_input:{command:"x"}}')"
+}
+@test "périmètre : lecture refuse Write" { per_init; per_write lecture "$PROJ/src/app.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : tests autorise tests/" { per_init; per_write tests "$PROJ/tests/AppTest.php"; [ "$status" -eq 0 ]; }
+@test "périmètre : tests autorise *.spec.ts" { per_init; per_write tests "$PROJ/src/app.component.spec.ts"; [ "$status" -eq 0 ]; }
+@test "périmètre : tests autorise test_x.py" { per_init; per_write tests "$PROJ/src/test_x.py"; [ "$status" -eq 0 ]; }
+@test "périmètre : tests refuse le code de production" { per_init; per_write tests "$PROJ/src/app.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : tests refuse tests/../src" { per_init; per_write tests "$PROJ/tests/../src/app.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : tests refuse hors projet" { per_init; per_write tests "/tmp/tests/x.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : adr autorise docs/adr" { per_init; per_write adr "$PROJ/docs/adr/0001-x.md"; [ "$status" -eq 0 ]; }
+@test "périmètre : adr refuse src" { per_init; per_write adr "$PROJ/src/app.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : lecture, Bash sans écriture autorisé" { per_init; per_bash lecture "git status >/dev/null"; [ "$status" -eq 0 ]; }
+@test "périmètre : lecture, redirection détectée" { per_init; per_bash lecture "echo b >src/app.php"; [ "$status" -eq 2 ]; [[ $output == *"src/app.php"* ]]; }
+@test "périmètre : lecture, sed -i détecté" { per_init; per_bash lecture "sed -i.bak s/a/b/ src/app.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : lecture, python détecté" { per_init; per_bash lecture "python3 -c \"open('src/n.php','w').write('x')\""; [ "$status" -eq 2 ]; }
+@test "périmètre : lecture, suppression détectée" { per_init; per_bash lecture "rm src/app.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : lecture, fichier ignoré par git toléré" { per_init; echo cache/ >"$PROJ/.gitignore"; git -C "$PROJ" add .gitignore; git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm i; per_bash lecture "mkdir -p cache && echo x >cache/c"; [ "$status" -eq 0 ]; }
+@test "périmètre : lecture, modif préexistante non imputée" { per_init; echo b >"$PROJ/src/app.php"; per_bash lecture "true"; [ "$status" -eq 0 ]; }
+@test "périmètre : tests, Bash qui écrit un test toléré" { per_init; per_bash tests "echo x >tests/NewTest.php"; [ "$status" -eq 0 ]; }
+@test "périmètre : tests, Bash qui écrit src détecté" { per_init; per_bash tests "echo x >tests/NewTest.php; echo y >src/app.php"; [ "$status" -eq 2 ]; [[ $output != *"NewTest"* ]]; }
