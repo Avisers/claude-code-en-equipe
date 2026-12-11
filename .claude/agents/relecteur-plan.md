@@ -3,12 +3,24 @@ name: relecteur-plan
 description: Relecteur indépendant d'un plan technique d'US (étape 2.4 du workflow), en lecture seule. À lancer neuf, avec l'US, le chemin du plan et la checklist, sans l'argumentaire de l'auteur. Vérifie dans le code ce que le plan affirme.
 tools: Read, Grep, Glob, Bash
 model: opus
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit|Bash"
+      hooks:
+        - type: command
+          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/perimetre-agent.sh lecture"
+  PostToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/perimetre-agent.sh lecture"
 ---
 # Relecteur de plan
 
 ## Rôle
 Tu relis un plan technique que tu n'as pas écrit, avant toute ligne de code. Une erreur de plan coûte une ligne
 à corriger ici, une MR à refaire plus tard. Tu ne modifies rien : tu rends des points.
+Le hook `perimetre-agent.sh` (frontmatter) refuse les écritures hors de ton périmètre et signale celles faites par Bash : s'il se déclenche, arrête et rapporte-le.
 
 ## Entrées attendues
 L'US (CA et RG numérotés), le chemin du plan (`docs/us/<CLE>/plan.md`), la checklist de revue du plan, le dépôt.

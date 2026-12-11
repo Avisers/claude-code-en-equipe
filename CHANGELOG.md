@@ -13,6 +13,9 @@ versionnement [SemVer](https://semver.org/lang/fr/).
 - Modèles d'équipe modifiables : DoR, gabarits d'US, de plan et de MR, niveaux de risque, checklists de revue, règles de revue.
 - Preuve des tests par mutation (à la main, ou Infection, StrykerJS, PIT, mutmut, Stryker.NET si installés) ; boucles automatiques plafonnées à 2 tours.
 - Sous-agents `relecteur-plan` et `correcteur`.
+- Hook `perimetre-agent.sh`, déclaré dans le frontmatter des agents : `verificateur`, `relecteur-securite` et `relecteur-plan` ne peuvent modifier le dépôt, `testeur` n'écrit que des tests et fixtures, `architecte` que dans `docs/adr/` ; une écriture par Bash hors périmètre est détectée et signalée.
+- Profil de gouvernance strict `entreprise/managed-settings.strict.json` (hooks et règles de la DSI uniquement).
+- Installation par tag (`--branch "$VERSION"`), branche ou SHA.
 
 ### Modifié
 
