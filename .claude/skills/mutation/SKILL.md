@@ -2,7 +2,7 @@
 name: mutation
 description: Prouver qu'un test détecte vraiment une erreur, en cassant volontairement le code qu'il couvre (mutation) puis en le restaurant. À utiliser pour vérifier un test qui passe, un filet de non-régression, le diff d'une US ou une correction de revue ; un test resté vert est factice et se réécrit.
 argument-hint: "[fichier ou test | diff (défaut : diff de la branche contre sa base)]"
-allowed-tools: Read, Grep, Glob, Edit, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(mkdir -p .claude/mutation), Bash(cp:*), Bash(cmp:*)
+allowed-tools: Read, Grep, Glob, Edit, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(mkdir -p .mutation), Bash(git check-ignore:*), Bash(cp:*), Bash(cmp:*)
 ---
 Cible : $ARGUMENTS
 
@@ -17,16 +17,17 @@ Un test vert ne prouve rien tant qu'on ne l'a pas vu rougir.
 
 ## 2. Mutation à la main (par défaut)
 Pour chaque mutation, une à la fois :
-1. Sauvegarde le fichier dans le projet, dossier ignoré par git : `mkdir -p .claude/mutation`, puis
-   `cp <fichier> .claude/mutation/<nom du fichier>.orig`. Pas de `mktemp` : une copie hors du projet demande une
-   autorisation à chaque mutation.
+1. Sauvegarde le fichier dans `.mutation/`, à la racine du projet et ignoré par git : `mkdir -p .mutation`, puis
+   `cp <fichier> .mutation/<nom du fichier>.orig`. Ni `mktemp` (hors du projet) ni `.claude/` (protégé par Claude
+   Code) : les deux demandent une autorisation à chaque mutation. Si `git check-ignore -q .mutation/` (barre finale comprise) échoue,
+   signale-le au dev : la copie ne doit pas être commitée.
 2. Mute **une** chose : inverser une condition, décaler une borne (`<=` → `<`), supprimer un appel, renvoyer une
    valeur fixe, retirer un contrôle de droit.
 3. Lance **seulement** les tests concernés (commande de `CLAUDE.md`). Le hook de qualité peut signaler le mutant :
    c'est attendu, ne « corrige » rien.
-4. Restaure : `cp .claude/mutation/<nom>.orig <fichier>`, puis vérifie `cmp .claude/mutation/<nom>.orig <fichier>`
+4. Restaure : `cp .mutation/<nom>.orig <fichier>`, puis vérifie `cmp .mutation/<nom>.orig <fichier>`
    (aucune sortie) et `git diff --stat` identique à l'état d'avant. **Aucun mutant ne reste dans l'arbre.** La copie
-   peut rester dans `.claude/mutation/` : la mutation suivante l'écrase.
+   peut rester dans `.mutation/` : la mutation suivante l'écrase.
 
 ## 3. Avec l'outil de la stack (si déjà installé)
 L'outil complète la mutation à la main, sur le diff seulement. **Ne l'installe pas** : une dépendance s'ajoute

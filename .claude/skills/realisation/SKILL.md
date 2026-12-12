@@ -3,7 +3,7 @@ name: realisation
 description: Étape 3.2 du workflow d'une US — écrire le code et les tests selon le plan validé et le mode de test choisi (TDD ou test-après), chaque ligne de la matrice CA/RG couverte par un test vu rouge et prouvé par mutation ; tout écart renvoie au plan.
 argument-hint: "<PROJ-123 | #12> [partie de l'US] (vide : clé tirée du nom de branche)"
 disable-model-invocation: true
-allowed-tools: Read, Grep, Glob, Edit, Write, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git fetch:*), Bash(mkdir -p .claude/mutation), Bash(cp:*), Bash(cmp:*)
+allowed-tools: Read, Grep, Glob, Edit, Write, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git fetch:*), Bash(mkdir -p .mutation), Bash(git check-ignore:*), Bash(cp:*), Bash(cmp:*)
 ---
 Arguments : $ARGUMENTS
 

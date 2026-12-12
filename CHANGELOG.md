@@ -34,7 +34,7 @@ Défauts relevés par un banc d'essai du workflow (14 scénarios sur un projet S
 - `garde-commandes.sh` : un heredoc contenant `/**` (PHPDoc), `**gras**` Markdown ou `?*` n'est plus pris pour une levée de la garde de branche ; les accolades (`branche-{libre,}`), qui la contournaient, sont désormais bloquées.
 - `garde-branche.sh` : la branche lue est celle du dossier qui reçoit l'écriture ; un worktree de travail est accepté quand le projet est sur `main`, un worktree sur `main` est refusé.
 - `perimetre-agent.sh` : renommage, lien symbolique et changement d'état git (commit, branche, config, hooks) détectés.
-- `/mutation` : sauvegarde dans `.claude/mutation/` (ignoré par git) au lieu de `mktemp`, qui demandait une autorisation à chaque mutation.
+- `/mutation` : sauvegarde dans `.mutation/` (racine du projet, ignoré par git) au lieu de `mktemp`, qui demandait une autorisation à chaque mutation.
 - `/conception` : un « ok » ne vaut plus choix du mode de test ; le dev nomme le mode, ou délègue explicitement.
 - `/revue-plan` : le second tour ne part qu'une fois les corrections écrites dans le plan.
 - Suivi du plan : un seul commit par push, au lieu d'un par skill.
