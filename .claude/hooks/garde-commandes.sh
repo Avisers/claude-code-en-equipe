@@ -218,6 +218,9 @@ fi
 # Exception étroite : « cp [-n] / install » d'un modèle (*.example, *.exemple, *.sample, *.dist)
 # VERS .env ou .env.* — l'initialisation classique. La suite de la commande reste analysée.
 # ls ne lit que des noms : ses jokers (ls .e*, ls -d .[a-z]*) sont tolérés.
+# Un joker entre guillemets compte aussi, volontairement : find -name '.e*', rg -g '.e*', bash -c 'cat .*'
+# ou glob.glob('.e*') l'interprètent eux-mêmes. Prix à payer : une regex « .* » dans une commande est
+# refusée ; écrivez le script dans un fichier (outil Write), puis exécutez-le.
 seul_ls=1
 for seg in "${segs[@]}"; do [ "${seg%% *}" = ls ] || seul_ls=0; done
 # Pas d'exemption si la commande contient une expansion ou une substitution.
