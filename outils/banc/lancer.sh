@@ -13,7 +13,7 @@ args=(-p "$PROMPT" --setting-sources "$SOURCES" --strict-mcp-config --model sonn
       --permission-mode acceptEdits --max-turns "$TOURS"
       --output-format stream-json --verbose
       --allowedTools "Bash(vendor/bin/phpunit:*)" "Bash(php:*)" "Bash(git:*)" "Bash(cp:*)" "Bash(cmp:*)"
-                     "Bash(ls:*)" "Bash(cat:*)" "Bash(mkdir:*)" "Agent" "Read" "Grep" "Glob" "Edit" "Write")
+                     "Bash(rm .mutation/:*)" "Bash(find .mutation:*)" "Bash(ls:*)" "Bash(cat:*)" "Bash(mkdir:*)" "Agent" "Read" "Grep" "Glob" "Edit" "Write")
 [ -n "$REPRISE" ] && args+=(--resume "$REPRISE")
 claude "${args[@]}" > "$LOGS/$NOM.jsonl" 2> "$LOGS/$NOM.err"
 code=$?
