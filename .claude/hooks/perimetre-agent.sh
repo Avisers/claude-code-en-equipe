@@ -7,9 +7,12 @@
 # PreToolUse Write/Edit/MultiEdit/NotebookEdit : refuse un chemin hors périmètre (code 2).
 # PreToolUse Bash : photographie l'état du dépôt (git status + empreinte des fichiers modifiés).
 # PostToolUse Bash : compare ; tout fichier changé hors périmètre est signalé à l'agent (code 2).
+# L'état comparé inclut HEAD, les refs (branches, tags, stash), .git/config et .git/hooks : un commit,
+# un changement de branche ou un hook git posé par Bash est signalé comme une écriture.
 # Limite : le PostToolUse détecte après coup, il n'annule pas l'écriture ; la frontière forte reste
 # le bac à sable ou un worktree jetable. Les fichiers ignorés par git (caches, build) ne comptent pas.
 set -euo pipefail
+export LC_ALL=C
 mode=${1:-lecture}
 input=$(cat)
 projet=${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd // empty' <<<"$input")}
@@ -40,15 +43,25 @@ relatif() { # chemin absolu ou relatif -> relatif au projet ; préfixé de « ? 
   if [[ $f == "$racine"/* ]]; then echo "${f#"$racine"/}"; else echo "?$f"; fi
 }
 
-etat() { # une ligne par fichier modifié ou non suivi : <chemin> <empreinte>
-  git -C "$projet" status --porcelain=v1 -uall -z 2>/dev/null | tr '\0' '\n' | while IFS= read -r l; do
-    [ -n "$l" ] || continue
-    [[ ${l:2:1} == " " ]] || continue      # ligne de cible d'un renommage : ignorée
-    f=${l:3}
-    [[ $f == .claude/journal/* ]] && continue
-    if [ -f "$projet/$f" ]; then h=$(git -C "$projet" hash-object -- "$f" 2>/dev/null || echo x); else h=supprime; fi
-    printf '%s %s\n' "$f" "$h"
-  done | sort
+g() { git -C "$projet" "$@" 2>/dev/null; }
+
+etat() { # une ligne par fichier modifié ou non suivi, plus l'état git : <chemin><tab><empreinte>
+  local hooks
+  {
+    # --no-renames : un renommage devient suppression + ajout, les deux chemins sont contrôlés.
+    g status --porcelain=v1 -uall -z --no-renames | tr '\0' '\n' | while IFS= read -r l; do
+      [ ${#l} -gt 3 ] || continue
+      f=${l:3}
+      [[ $f == .claude/journal/* ]] && continue
+      if [ -f "$projet/$f" ]; then h=$(g hash-object -- "$f" || echo x); else h=supprime; fi
+      printf '%s\t%s\n' "$f" "$h"
+    done
+    printf 'git:HEAD\t%s\n' "$(g rev-parse -q --verify HEAD || echo aucun)"
+    printf 'git:refs\t%s\n' "$(g for-each-ref --format='%(refname) %(objectname)' | git hash-object --stdin)"
+    printf 'git:config\t%s\n' "$(git hash-object -- "$(g rev-parse --path-format=absolute --git-path config)" 2>/dev/null || echo aucun)"
+    hooks=$(g rev-parse --path-format=absolute --git-path hooks || true)
+    printf 'git:hooks\t%s\n' "$( { [ -d "$hooks" ] && find "$hooks" -type f -exec git hash-object {} + ; } 2>/dev/null | git hash-object --stdin)"
+  } | sort
 }
 
 outil=$(jq -r '.tool_name // empty' <<<"$input")
@@ -61,7 +74,9 @@ case "$outil" in
     f=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$input")
     [ -n "$f" ] || exit 0
     r=$(relatif "$f")
-    if [[ $r == \?* ]] || ! autorise "$r"; then
+    [[ $f == /* ]] || f="$projet/$f"
+    # Un lien symbolique en dernier composant écrirait ailleurs que le chemin contrôlé.
+    if [ -L "$f" ] || [[ $r == \?* ]] || ! autorise "$r"; then
       echo "Écriture refusée : « $f » est hors du périmètre de cet agent (mode $mode). Signalez le besoin au lieu de modifier ce fichier." >&2
       exit 2
     fi
@@ -77,8 +92,8 @@ case "$outil" in
     avant="$dossier/$id"
     apres=$(etat)
     rm -f "$avant.apres"; printf '%s\n' "$apres" | sed '/^$/d' >"$avant.apres"
-    hors=$(comm -13 "$avant" "$avant.apres" | cut -d' ' -f1)
-    disparus=$(comm -23 "$avant" "$avant.apres" | cut -d' ' -f1)
+    hors=$(comm -13 "$avant" "$avant.apres" | cut -f1)
+    disparus=$(comm -23 "$avant" "$avant.apres" | cut -f1)
     rm -f "$avant" "$avant.apres"
     fautifs=""
     while IFS= read -r f; do

@@ -768,4 +768,11 @@ per_bash() { # $1 mode, $2 commande exécutée entre Pre et Post
 @test "périmètre : lecture, fichier ignoré par git toléré" { per_init; echo cache/ >"$PROJ/.gitignore"; git -C "$PROJ" add .gitignore; git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm i; per_bash lecture "mkdir -p cache && echo x >cache/c"; [ "$status" -eq 0 ]; }
 @test "périmètre : lecture, modif préexistante non imputée" { per_init; echo b >"$PROJ/src/app.php"; per_bash lecture "true"; [ "$status" -eq 0 ]; }
 @test "périmètre : tests, Bash qui écrit un test toléré" { per_init; per_bash tests "echo x >tests/NewTest.php"; [ "$status" -eq 0 ]; }
+@test "périmètre : tests refuse un lien symbolique vers src" { per_init; ln -s ../src/app.php "$PROJ/tests/lien.php"; per_write tests "$PROJ/tests/lien.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : tests, renommage src vers tests détecté" { per_init; per_bash tests "git mv src/app.php tests/AppTest.php"; [ "$status" -eq 2 ]; [[ $output == *"src/app.php"* ]]; }
+@test "périmètre : lecture, commit détecté" { per_init; per_bash lecture "git -c user.name=t -c user.email=t@t commit -q --allow-empty -m x"; [ "$status" -eq 2 ]; [[ $output == *"git:HEAD"* ]]; }
+@test "périmètre : lecture, nouvelle branche détectée" { per_init; per_bash lecture "git branch autre"; [ "$status" -eq 2 ]; [[ $output == *"git:refs"* ]]; }
+@test "périmètre : lecture, git config détecté" { per_init; per_bash lecture "git config core.hooksPath /tmp/h"; [ "$status" -eq 2 ]; [[ $output == *"git:config"* ]]; }
+@test "périmètre : lecture, hook git posé détecté" { per_init; per_bash lecture "printf x >.git/hooks/pre-commit"; [ "$status" -eq 2 ]; [[ $output == *"git:hooks"* ]]; }
+@test "périmètre : lecture, fichier avec espace détecté" { per_init; per_bash lecture "echo x >'src/a b.php'"; [ "$status" -eq 2 ]; [[ $output == *"src/a b.php"* ]]; }
 @test "périmètre : tests, Bash qui écrit src détecté" { per_init; per_bash tests "echo x >tests/NewTest.php; echo y >src/app.php"; [ "$status" -eq 2 ]; [[ $output != *"NewTest"* ]]; }
