@@ -2,7 +2,7 @@
 name: conception
 description: Étape 2 du workflow d'une US (2.1 à 2.3) — branche à jour, exploration du code citée, plan technique dans docs/us/<CLE>/plan.md, matrice CA/RG → tests, zones à figer, niveau de risque, choix du mode de test. Avec --ecart, met à jour le plan après un écart découvert en réalisation.
 argument-hint: "<PROJ-123 | #12 | URL> [--ecart]"
-allowed-tools: Read, Grep, Glob, Write, Edit, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git fetch:*), Bash(git switch:*), Bash(git checkout -b:*), Bash(git grep:*), Bash(glab issue view:*), Bash(gh issue view:*)
+allowed-tools: Read, Grep, Glob, Write, Edit, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git fetch:*), Bash(git switch:*), Bash(git checkout -b:*), Bash(git worktree add:*), Bash(git worktree list:*), Bash(git grep:*), Bash(glab issue view:*), Bash(gh issue view:*)
 ---
 Arguments : $ARGUMENTS
 
@@ -21,7 +21,8 @@ Lis le ticket. Vérifie qu'il a des CA et RG numérotés et des exemples ; sinon
 
 ## 2.1 Préparer
 - **Branche** `type/<CLE>-slug` (`feat`, `fix`, `refactor`, `chore`, `docs`), créée depuis la branche de base **à
-  jour** (`git fetch`). Si elle existe déjà : resynchronise-la avec la base avant de planifier.
+  jour** (`git fetch`), en branche ou en worktree selon `CLAUDE.md` (`commun.md`, « Isolation »). Si elle existe
+  déjà : resynchronise-la avec la base avant de planifier.
 - Signale toute autre branche en cours qui touche la même zone (`git log --all`, MR ouvertes).
 - **Explore avant de proposer** : comportement actuel cité en `fichier:ligne`, existant réutilisable, motif suivi
   par le code voisin. Une anomalie se reproduit ou sa cause se démontre avant d'être planifiée.
@@ -46,8 +47,11 @@ La plus simple qui couvre les CA et RG l'emporte : rien pour un besoin que l'US 
 - **Zones à figer** : pour chaque zone existante touchée, les tests qui la couvrent et ce qui manque. Le manque
   devient le filet de `/filet`.
 - **Mode de test** : recommande TDD (règles précises, anomalie, calcul, cas limites) ou test-après (intégration
-  visuelle, câblage, exploration d'une API), éventuellement par partie de l'US. ⏸ **Le dev choisit** ; note son
-  choix dans le plan.
+  visuelle, câblage, exploration d'une API), éventuellement par partie de l'US. ⏸ **Le dev choisit** et nomme le
+  mode de chaque partie. Une réponse qui n'en nomme aucun (« ok », « continue », « comme tu veux ») n'est pas un
+  choix : repose la question une fois, avec les deux options par partie. Si le dev délègue explicitement
+  (« choisis pour moi »), applique ta recommandation et écris « recommandation de l'IA, choix délégué par le dev ».
+  Note le choix et sa formulation dans le plan, jamais « choisi par le dev » s'il ne l'a pas nommé.
 
 ## Sortie
 Statut du plan : `à relire`. Ligne dans **Suivi**. Propose `/revue-plan <CLE>` ; ne commite pas encore : le plan

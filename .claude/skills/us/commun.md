@@ -14,9 +14,11 @@ demander. Pour une issue GitLab ou GitHub, la clé est son numéro (`12`).
   que la skill en a besoin : dis-le et propose `/conception <CLE>`. N'improvise jamais un plan.
 - Chaque skill ajoute une ligne à la section **Suivi** du plan : date, skill, ce qui a été fait, résultat.
 - **Commit du plan** : une modification du plan (Suivi, Écarts, matrice) n'entre jamais dans le commit du filet
-  ni dans un commit de code. Elle est commitée à part, `docs(<CLE>): suivi du plan`, au plus tard juste avant le
-  prochain push, avec lequel elle part : avant le premier push par `/mr`, ensuite par `/ci` et `/remarques`. Un
-  plan modifié et non commité n'empêche donc jamais une skill de démarrer.
+  ni dans un commit de code. Les lignes de **Suivi** s'accumulent dans l'arbre et sont commitées **une seule fois
+  par push**, à part, `docs(<CLE>): suivi du plan`, juste avant ce push : avant le premier push par `/mr`, ensuite
+  par `/ci` et `/remarques`. Aucune skill ne commite le suivi pour elle seule : entre deux push, seul un plan
+  validé est commité (`/revue-plan`, y compris après un écart, et `/hotfix`). Pas d'`--amend` pour regrouper :
+  on ne réécrit pas l'historique. Un plan modifié et non commité n'empêche jamais une skill de démarrer.
 - Un écart (cas oublié, impossibilité technique) arrête le code : la skill le note dans **Écarts** et renvoie à
   `/conception <CLE> --ecart`.
 
@@ -34,6 +36,14 @@ d'un ticket.
 
 ## Branche de base
 Celle de `CLAUDE.md` (section « Workflow »), sinon `main`. Notée `<base>` dans les skills.
+
+## Isolation : branche ou worktree
+Ligne « Isolation d'une US » de `CLAUDE.md`, sinon `branche`.
+- `branche` : `git switch -c <branche> <base>` dans le dossier courant (arbre propre exigé).
+- `worktree` : `git worktree add ../<dépôt>-<CLE> -b <branche> <base>`, puis tout le travail de l'US se fait dans ce
+  dossier, chemins absolus compris ; dis au dev de l'ouvrir. Les hooks du kit lisent la branche du fichier écrit.
+- Si la création est refusée (hook du poste, arbre non propre) : dis-le et propose l'autre mode. Ne contourne
+  jamais un hook.
 
 ## Forge
 D'après `git remote get-url origin` : GitLab (y compris auto-hébergé) → `glab` ; `github.com` ou GitHub

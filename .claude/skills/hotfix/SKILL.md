@@ -3,7 +3,7 @@ name: hotfix
 description: Corriger en urgence un bug de production selon le workflow raccourci (annexe « Correctif urgent » de l'étape 3) — branche depuis la prod, plan court, test qui reproduit, correctif minimal en TDD, mutation obligatoire, revue, MR vers la prod, backport
 disable-model-invocation: true
 argument-hint: "<PROJ-123 ou description du bug> [tag ou branche de prod]"
-allowed-tools: Read, Grep, Glob, Edit, Write, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git tag:*), Bash(git fetch:*), Bash(git describe:*), Bash(git switch:*), Bash(git add:*), Bash(git commit:*), Bash(git checkout -b:*)
+allowed-tools: Read, Grep, Glob, Edit, Write, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git tag:*), Bash(git fetch:*), Bash(git describe:*), Bash(git switch:*), Bash(git add:*), Bash(git commit:*), Bash(git checkout -b:*), Bash(git worktree add:*), Bash(git worktree list:*)
 ---
 Bug : $ARGUMENTS
 
@@ -21,7 +21,8 @@ cause profonde partent dans un ticket qui suit le workflow de base (`/us`).
 
 ## 2. Branche ⏸
 Propose `hotfix/PROJ-123-slug` créée **depuis le tag ou la branche de prod**, pas
-depuis `main`. Crée-la après mon accord.
+depuis `main`, en branche ou en worktree selon `CLAUDE.md` (`commun.md`, « Isolation ») : le worktree évite de
+quitter un travail en cours. Crée-la après mon accord.
 
 ## 3. Plan court ⏸
 Dans `docs/us/<CLE>/plan.md` (gabarit `.claude/skills/conception/plan.md`, rubriques réduites) : symptôme, impact
