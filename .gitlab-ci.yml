@@ -33,7 +33,7 @@ scripts:
   stage: verif
   before_script: [apt-get update -qq, apt-get install -y -qq shellcheck bats]
   script:
-    - shellcheck .claude/hooks/*.sh
+    - shellcheck .claude/hooks/*.sh outils/banc/*.sh
     - |
       if ls tests/*.bats >/dev/null 2>&1; then bats tests/; else echo "Pas de tests bats, étape ignorée."; fi
 
