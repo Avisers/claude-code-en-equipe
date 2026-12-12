@@ -134,6 +134,13 @@ sec() { run env GARDE_SECRETS_SANS_GITLEAKS=1 "$H/garde-secrets.sh" <<<"$1"; }
 @test "lexical : touch .claude/branche-libr? bloqué" { cmd 'touch .claude/branche-libr?'; [ "$status" -eq 2 ]; }
 @test "lexical : cp x .claude/branche-l*e bloqué" { cmd 'cp x .claude/branche-l*e'; [ "$status" -eq 2 ]; }
 @test "lexical : ls * autorisé" { cmd 'ls *'; [ "$status" -eq 0 ]; }
+# K1 : un joker fait seulement d'étoiles (PHPDoc /** … */) n'est pas une écriture de la levée de garde.
+@test "lexical : heredoc PHPDoc /** autorisé" { cmd $'cat > src/A.php <<\'EOF\'\n<?php\n/**\n * @param int $x\n */\nEOF'; [ "$status" -eq 0 ]; }
+@test "lexical : echo '/** doc */' > fichier autorisé" { cmd "echo '/** doc */' > src/a.php"; [ "$status" -eq 0 ]; }
+# ?* reste refusé par la garde des secrets (équivaut à un joker sur credentials.json), mais plus comme levée de garde.
+@test "lexical : ?* n'est pas une écriture de la levée de garde" { cmd $'cat > s.sh <<\'EOF\'\n[[ $r == \\?* ]] && exit 2\nEOF'; [[ $output != *"branche-libre"* ]]; }
+@test "lexical : touch .claude/branche-* bloqué" { cmd 'touch .claude/branche-*'; [ "$status" -eq 2 ]; }
+@test "lexical : cp f .claude/*-libre bloqué" { cmd 'cp f .claude/*-libre'; [ "$status" -eq 2 ]; }
 # Expansions : chaînes assemblées par printf (les accolades gênent le parseur de bats).
 AO='{'; AF='}'
 @test "expansion : cat \$'.env' bloqué" {
@@ -674,6 +681,16 @@ init_depot() { git -C "$PROJ" init -q -b "$1"; }
 @test "branche : main autorisée si absente de la liste" { init_depot main; CLAUDE_BRANCHES_PROTEGEES="prod" run "$H/garde-branche.sh" <"$FIX/write-ok.json"; [ "$status" -eq 0 ]; }
 @test "branche : .claude/branche-libre lève la garde" { init_depot main; mkdir -p "$PROJ/.claude"; touch "$PROJ/.claude/branche-libre"; run "$H/garde-branche.sh" <"$FIX/write-ok.json"; [ "$status" -eq 0 ]; }
 @test "branche : hors dépôt git autorisé" { run "$H/garde-branche.sh" <"$FIX/write-ok.json"; [ "$status" -eq 0 ]; }
+# K2 : la branche lue est celle du dossier qui reçoit l'écriture (worktree compris).
+depot_commit() { init_depot "$1"; echo a >"$PROJ/a"; git -C "$PROJ" add a; git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm i; }
+ecrire() { run "$H/garde-branche.sh" <<<"$(write_json "$1" x)"; }
+@test "branche : worktree feat/x accepté depuis main" { depot_commit main; git -C "$PROJ" worktree add -q -b feat/x "$BATS_TEST_TMPDIR/wt"; ecrire "$BATS_TEST_TMPDIR/wt/src/b.ts"; [ "$status" -eq 0 ]; }
+@test "branche : worktree sur main refusé depuis feat/x" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; git -C "$PROJ" worktree add -q "$BATS_TEST_TMPDIR/wt" main; ecrire "$BATS_TEST_TMPDIR/wt/b.ts"; [ "$status" -eq 2 ]; [[ $output == *"main"* ]]; }
+@test "branche : chemin absolu dans le projet sur main refusé" { depot_commit main; ecrire "$PROJ/src/b.ts"; [ "$status" -eq 2 ]; }
+@test "branche : autre dépôt sur main non concerné" { depot_commit feat/x; git init -q -b main "$BATS_TEST_TMPDIR/autre"; ecrire "$BATS_TEST_TMPDIR/autre/b.ts"; [ "$status" -eq 0 ]; }
+@test "branche : fichier hors dépôt autorisé" { depot_commit main; ecrire "$BATS_TEST_TMPDIR/libre/b.ts"; [ "$status" -eq 0 ]; }
+@test "branche : levée de garde du worktree" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; git -C "$PROJ" worktree add -q "$BATS_TEST_TMPDIR/wt" main; mkdir -p "$BATS_TEST_TMPDIR/wt/.claude"; touch "$BATS_TEST_TMPDIR/wt/.claude/branche-libre"; ecrire "$BATS_TEST_TMPDIR/wt/b.ts"; [ "$status" -eq 0 ]; }
+@test "branche : NotebookEdit lu par notebook_path" { depot_commit main; run "$H/garde-branche.sh" <<<"$(jq -cn --arg f "$PROJ/n.ipynb" '{tool_name:"NotebookEdit",tool_input:{notebook_path:$f}}')"; [ "$status" -eq 2 ]; }
 
 # ---------- journal ----------
 @test "journal : écrit une ligne JSONL sans contenu" {

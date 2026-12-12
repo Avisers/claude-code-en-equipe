@@ -189,8 +189,12 @@ if [ $libre -eq 0 ]; then
   while read -r t; do
     case "$t" in *[?*[]*) ;; *) continue ;; esac
     b=${t##*/}
+    # Un joker sans aucun caractère littéral (*, ** d'un commentaire /** … */, ?* d'un test
+    # [[ $x == \?* ]]) ne s'étend qu'en fichiers existants : il ne crée pas la levée de garde,
+    # et il bloquait tout heredoc de PHPDoc ou de script bash.
+    [[ $b =~ ^[*?]+$ ]] && continue
     # shellcheck disable=SC2053
-    [[ branche-libre == $b ]] && [ "$b" != '*' ] && libre=1
+    [[ branche-libre == $b ]] && libre=1
   done < <(tr " \t=:(),;|&<>{}\`" '\n' <<<"$nu")
 fi
 if [ $libre -eq 1 ]; then
