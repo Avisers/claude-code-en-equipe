@@ -134,6 +134,9 @@ sec() { run env GARDE_SECRETS_SANS_GITLEAKS=1 "$H/garde-secrets.sh" <<<"$1"; }
 @test "lexical : touch .claude/branche-libr? bloqué" { cmd 'touch .claude/branche-libr?'; [ "$status" -eq 2 ]; }
 @test "lexical : cp x .claude/branche-l*e bloqué" { cmd 'cp x .claude/branche-l*e'; [ "$status" -eq 2 ]; }
 @test "lexical : ls * autorisé" { cmd 'ls *'; [ "$status" -eq 0 ]; }
+# Jokers entre guillemets : interprétés par find, rg -g ou bash -c, ils restent bloqués (choix assumé).
+@test "lexical : find -name '.e*' bloqué" { cmd "find . -name '.e*' -exec cat $AO$AF +"; [ "$status" -eq 2 ]; }
+@test "lexical : bash -c 'cat .*' bloqué" { cmd "bash -c 'cat .*'"; [ "$status" -eq 2 ]; }
 # K1 : un joker fait seulement d'étoiles (PHPDoc /** … */) n'est pas une écriture de la levée de garde.
 @test "lexical : heredoc PHPDoc /** autorisé" { cmd $'cat > src/A.php <<\'EOF\'\n<?php\n/**\n * @param int $x\n */\nEOF'; [ "$status" -eq 0 ]; }
 @test "lexical : echo '/** doc */' > fichier autorisé" { cmd "echo '/** doc */' > src/a.php"; [ "$status" -eq 0 ]; }
