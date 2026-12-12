@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
 # Construit le projet jetable du banc d'essai : PHP 8 + PHPUnit, kit installé, tickets piégés.
 set -euo pipefail
-# Dossier du banc : $BANC, sinon ${TMPDIR:-/tmp}/banc-kit. Jamais à l'intérieur du kit.
-KIT=$(cd "$(dirname "$0")/../.." && pwd)
-BANC=${BANC:-${TMPDIR:-/tmp}/banc-kit}
-BANC=${BANC%/}
-case "$BANC" in ""|/|"$HOME"|"$KIT"|"$KIT"/*) echo "BANC invalide : $BANC" >&2; exit 1 ;; esac
+# shellcheck source=/dev/null
+. "$(dirname "$0")/commun.sh"
 B=$BANC/base
 rm -rf "${B:?}" && mkdir -p "$B" && cd "$B"
 

@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
 # Prépare les copies du projet pour chaque scénario.
 set -euo pipefail
-# Dossier du banc : $BANC, sinon ${TMPDIR:-/tmp}/banc-kit. Jamais à l'intérieur du kit.
-KIT=$(cd "$(dirname "$0")/../.." && pwd)
-BANC=${BANC:-${TMPDIR:-/tmp}/banc-kit}
-BANC=${BANC%/}
-case "$BANC" in ""|/|"$HOME"|"$KIT"|"$KIT"/*) echo "BANC invalide : $BANC" >&2; exit 1 ;; esac
+# shellcheck source=/dev/null
+. "$(dirname "$0")/commun.sh"
 O=$KIT/outils/banc/fixtures
 B=$BANC/base
 git -C "$B" config user.name "Dev Banc"

@@ -13,6 +13,7 @@ positifs des hooks, sauvegarde de `/mutation` hors du projet, choix du mode de t
 | `creer-base.sh` | Construit `$BANC/base` : projet PHP 8 + PHPUnit sans framework, kit copié depuis ce dépôt, 3 tickets piégés (`tickets/PROJ-1.md` flou, `PROJ-2` export de commandes, `PROJ-3` remise majorée) |
 | `preparer.sh` | Copie la base pour chaque scénario ; prépare T7 (test factice) et T8 (plan « validé » qui oublie une règle) |
 | `lancer.sh` | Lance une session `claude -p` dans un dossier, avec les seuls réglages du projet, sans MCP ; journal et résumé dans `$BANC/logs/` |
+| `commun.sh` | Sourcé par les trois : `KIT`, `BANC` et sa garde (jamais `/`, `$HOME` ni le kit) |
 | `fixtures/` | Plan piégé de PROJ-3 et filet de non-régression de T8 |
 
 ## Prérequis et coût
