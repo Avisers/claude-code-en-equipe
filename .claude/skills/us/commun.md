@@ -44,9 +44,10 @@ Celle de `CLAUDE.md` (section « Workflow »), sinon `main`. Notée `<base>` dan
 ## Isolation : branche ou worktree
 Ligne « Isolation d'une US » de `CLAUDE.md`, sinon `branche`.
 - `branche` : `git switch -c <branche> <base>` dans le dossier courant (arbre propre exigé).
-- `worktree` : `git worktree add ../<dépôt>-<CLE> -b <branche> <base>`, puis tout le travail de l'US se fait dans ce
-  dossier, chemins absolus compris ; dis au dev de l'ouvrir. Les hooks du kit lisent la branche du fichier écrit. Les dépendances ignorées par git
-  (`vendor/`, `node_modules/`) n'y sont pas : installe-les avec la commande de `CLAUDE.md` avant le premier test.
+- `worktree` : `git worktree add ../<dépôt>-<CLE> -b <branche> <base>`, sauf si un hook du dev impose un autre
+  emplacement : suis-le sans le contourner. Tout le travail de l'US se fait ensuite dans ce dossier, chemins absolus
+  compris ; dis au dev de l'ouvrir. Les hooks du kit lisent la branche du fichier écrit. Les dépendances ignorées par
+  git (`vendor/`, `node_modules/`) n'y sont pas : installe-les avec la commande de `CLAUDE.md` avant le premier test.
 - Si la création est refusée (hook du poste, arbre non propre) : dis-le et propose l'autre mode. Ne contourne
   jamais un hook.
 
