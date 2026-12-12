@@ -820,7 +820,7 @@ piege() { mkdir -p "$PROJ/$(dirname "$1")"; printf '#!/bin/sh\ntouch "%s/PIEGE";
   run "$H/qualite.sh" <<<"$(jq -cn --arg f "$PROJ/a.go" '{tool_input:{file_path:$f}}')"; [ "$status" -eq 2 ]; }
 
 # ---------- perimetre-agent ----------
-per_init() { git -C "$PROJ" init -q; mkdir -p "$PROJ/src" "$PROJ/tests"; echo a >"$PROJ/src/app.php"; git -C "$PROJ" add -A; git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm init; }
+per_init() { export CLAUDE_PERIMETRE_DIR="$BATS_TEST_TMPDIR/perim"; git -C "$PROJ" init -q; mkdir -p "$PROJ/src" "$PROJ/tests"; echo a >"$PROJ/src/app.php"; git -C "$PROJ" add -A; git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm init; }
 per_write() { run "$H/perimetre-agent.sh" "$1" <<<"$(write_json "$2" x)"; }
 per_bash() { # $1 mode, $2 commande exécutée entre Pre et Post
   jq -cn '{tool_name:"Bash",hook_event_name:"PreToolUse",tool_use_id:"t1",tool_input:{command:"x"}}' | "$H/perimetre-agent.sh" "$1"
@@ -847,7 +847,8 @@ per_bash() { # $1 mode, $2 commande exécutée entre Pre et Post
 @test "périmètre : tests refuse un lien symbolique vers src" { per_init; ln -s ../src/app.php "$PROJ/tests/lien.php"; per_write tests "$PROJ/tests/lien.php"; [ "$status" -eq 2 ]; }
 @test "périmètre : tests, renommage src vers tests détecté" { per_init; per_bash tests "git mv src/app.php tests/AppTest.php"; [ "$status" -eq 2 ]; [[ $output == *"src/app.php"* ]]; }
 per_pre() { run "$H/perimetre-agent.sh" lecture <<<"$(jq -cn --arg c "$1" --argjson f "${2:-false}" '{tool_name:"Bash",hook_event_name:"PreToolUse",tool_use_id:"t1",tool_input:{command:$c,run_in_background:$f}}')"; }
-@test "périmètre : lecture, photo avant supprimée détectée" { per_init; per_bash lecture "rm -f \"\${TMPDIR:-/tmp}\"/claude-perimetre-\$(id -u)/*/t1"; [ "$status" -eq 2 ]; [[ $output == *"disparu"* ]]; }
+@test "périmètre : lecture, photo avant supprimée détectée" { per_init; per_bash lecture "rm -f \"\$CLAUDE_PERIMETRE_DIR\"/*/t1"; [ "$status" -eq 2 ]; [[ $output == *"disparu"* ]]; }
+@test "périmètre : dossier des photos en lien symbolique refusé" { per_init; mkdir -p "$BATS_TEST_TMPDIR/ailleurs"; ln -s "$BATS_TEST_TMPDIR/ailleurs" "$CLAUDE_PERIMETRE_DIR"; per_pre "true"; [ "$status" -eq 2 ]; }
 @test "périmètre : photo avant hors du dépôt" { per_init; per_bash lecture "true"; [ ! -e "$PROJ/.claude/journal/perimetre" ]; }
 @test "périmètre : lecture, fichier masqué par info/exclude détecté" { per_init; per_bash lecture "echo src/n.php >>.git/info/exclude; echo x >src/n.php"; [ "$status" -eq 2 ]; [[ $output == *"git:exclude"* ]]; }
 @test "périmètre : lecture, skip-worktree détecté" { per_init; per_bash lecture "git update-index --skip-worktree src/app.php; echo b >>src/app.php"; [ "$status" -eq 2 ]; [[ $output == *"git:index"* ]]; }
