@@ -23,13 +23,23 @@ depot_commun() {
 cible=$projet
 f=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$input")
 if [ -n "$f" ]; then
-  shopt -s nocasematch # macOS : .Claude/Branche-Libre est le même fichier
-  if [[ ${f##*/} == branche-libre ]]; then
-    echo "Modification refusée : seul un humain crée .claude/branche-libre pour lever la garde de branche." >&2
-    exit 2
-  fi
-  shopt -u nocasematch
   [[ $f == /* ]] || f="$projet/$f"
+  # Un lien symbolique en dernier composant écrit dans sa cible : c'est elle dont on lit la branche.
+  chemins=("$f"); n=0
+  while [ -L "$f" ] && [ $n -lt 40 ]; do
+    l=$(readlink -- "$f"); n=$((n + 1))
+    if [[ $l == /* ]]; then f=$l; else f=$(dirname -- "$f")/$l; fi
+    chemins+=("$f")
+  done
+  # Le nom comme fichier ou comme dossier (.claude/branche-libre/x créerait le dossier), lien compris.
+  shopt -s nocasematch # macOS : .Claude/Branche-Libre est le même fichier
+  for c in "${chemins[@]}"; do
+    if [[ /$c/ == */branche-libre/* ]]; then
+      echo "Modification refusée : seul un humain crée .claude/branche-libre pour lever la garde de branche." >&2
+      exit 2
+    fi
+  done
+  shopt -u nocasematch
   cible=$(dirname -- "$f")
   while [ ! -d "$cible" ]; do cible=$(dirname -- "$cible"); done
 fi
@@ -40,7 +50,7 @@ commun_cible=$(depot_commun "$cible")
 [ "$commun_projet" = "$commun_cible" ] || exit 0
 
 racine=$(git -C "$cible" rev-parse --show-toplevel 2>/dev/null) || exit 0
-[ -e "$racine/.claude/branche-libre" ] && exit 0
+[ -f "$racine/.claude/branche-libre" ] && [ ! -L "$racine/.claude/branche-libre" ] && exit 0
 branche=$(git -C "$cible" branch --show-current 2>/dev/null || true)
 [ -n "$branche" ] || exit 0
 for b in ${CLAUDE_BRANCHES_PROTEGEES:-main master}; do
