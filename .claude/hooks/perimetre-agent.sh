@@ -92,9 +92,10 @@ etat() { # une ligne par fichier modifié ou non suivi, plus l'état git : <chem
   } | sort
 }
 
-# Photo « avant » hors du dépôt (dossier 0700 propre à l'utilisateur et au projet) : l'agent ne la trouve pas
-# dans son arbre de travail. Elle reste lisible par le même compte : c'est un filet, pas une frontière.
-dossier="${TMPDIR:-/tmp}/claude-perimetre-$(id -u)/$(printf '%s' "$projet" | git hash-object --stdin)"
+# Photo « avant » hors du dépôt, dans le cache de l'utilisateur (pas /tmp, partagé) : l'agent ne la trouve
+# pas dans son arbre de travail. Elle reste lisible par le même compte : c'est un filet, pas une frontière.
+base="${CLAUDE_PERIMETRE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/claude-perimetre}"
+dossier="$base/$(printf '%s' "$projet" | git hash-object --stdin)"
 
 case "$outil" in
   Write|Edit|MultiEdit|NotebookEdit)
@@ -110,6 +111,11 @@ case "$outil" in
   Bash)
     git -C "$projet" rev-parse --git-dir >/dev/null 2>&1 || exit 0
     (umask 077 && mkdir -p "$dossier")
+    # Ni lien, ni dossier d'un autre compte : sinon on échoue fermé.
+    if [ -L "$base" ] || [ -L "$dossier" ] || [ ! -O "$base" ] || [ ! -O "$dossier" ]; then
+      echo "Périmètre invérifiable : $dossier n'est pas un dossier privé de ce compte." >&2
+      exit 2
+    fi
     if [ "$evt" = "PreToolUse" ]; then
       # Une écriture lancée en arrière-plan arriverait après le contrôle du PostToolUse.
       if [ "$fond" = true ] || grep -Eq '(^|[^&>])&($|[^&>])|(^|[^[:alnum:]_])(nohup|disown|setsid)([^[:alnum:]_]|$)' <<<"$cmd"; then
