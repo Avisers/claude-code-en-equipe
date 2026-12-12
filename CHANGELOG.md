@@ -7,6 +7,7 @@ versionnement [SemVer](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Convention de branche et de commit (`docs/conventions-git.md`) : `<trigramme>/<type>/<CLE>[-<SOUS-CLE>]-<titre>` et `<type>(<CLE>): <titre>` suivi d'une description ; script `convention-git.sh`, skill `/branche`, hook git `commit-msg` (`.githooks/`), contrôle du nom dans `garde-branche.sh` (`CLAUDE_CONVENTION_BRANCHE=1`) ; skills alignées.
 - Workflow d'une US en 4 étapes (cadrage, conception, réalisation, revue) dans `docs/workflow/` : fiches, schémas, annexe « Correctif urgent ».
 - Skills, une par action, lançables seules ou enchaînées par `/us` : `/cadrage`, `/conception`, `/revue-plan`, `/filet`, `/realisation`, `/mutation`, `/verif`, `/revue-locale`, `/mr`, `/ci`, `/remarques`, `/revue-pr` ; hors workflow : `/hotfix`, `/incident`, `/adr`, `/onboarding`, `/dette`.
 - Plan persistant `docs/us/<CLE>/plan.md`, fil conducteur entre les skills.
