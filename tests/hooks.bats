@@ -710,6 +710,9 @@ ecrire() { run "$H/garde-branche.sh" <<<"$(write_json "$1" x)"; }
 @test "branche : levée du projet ne vaut pas pour un worktree sur main" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; git -C "$PROJ" worktree add -q "$BATS_TEST_TMPDIR/wt" main; mkdir -p "$PROJ/.claude"; touch "$PROJ/.claude/branche-libre"; ecrire "$BATS_TEST_TMPDIR/wt/b.ts"; [ "$status" -eq 2 ]; }
 @test "branche : écrire la levée avec Write refusé, même hors branche protégée" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; ecrire "$PROJ/.claude/branche-libre"; [ "$status" -eq 2 ]; }
 @test "branche : écrire la levée en majuscules refusé" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; ecrire "$PROJ/.Claude/Branche-Libre"; [ "$status" -eq 2 ]; }
+@test "branche : levée écrite comme dossier refusée" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; ecrire "$PROJ/.claude/branche-libre/x"; [ "$status" -eq 2 ]; }
+@test "branche : levée sous forme de dossier sans effet" { depot_commit main; mkdir -p "$PROJ/.claude/branche-libre"; ecrire "$PROJ/src/b.ts"; [ "$status" -eq 2 ]; }
+@test "branche : lien symbolique vers un worktree sur main refusé" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; git -C "$PROJ" worktree add -q "$BATS_TEST_TMPDIR/wt" main; ln -s "$BATS_TEST_TMPDIR/wt/b.ts" "$PROJ/lien.ts"; ecrire "$PROJ/lien.ts"; [ "$status" -eq 2 ]; }
 @test "branche : levée de garde du worktree" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; git -C "$PROJ" worktree add -q "$BATS_TEST_TMPDIR/wt" main; mkdir -p "$BATS_TEST_TMPDIR/wt/.claude"; touch "$BATS_TEST_TMPDIR/wt/.claude/branche-libre"; ecrire "$BATS_TEST_TMPDIR/wt/b.ts"; [ "$status" -eq 0 ]; }
 @test "branche : NotebookEdit lu par notebook_path" { depot_commit main; run "$H/garde-branche.sh" <<<"$(jq -cn --arg f "$PROJ/n.ipynb" '{tool_name:"NotebookEdit",tool_input:{notebook_path:$f}}')"; [ "$status" -eq 2 ]; }
 @test "branche : convention inactive par défaut" { init_depot feat/x; run "$H/garde-branche.sh" <"$FIX/write-ok.json"; [ "$status" -eq 0 ]; }
@@ -844,7 +847,8 @@ per_bash() { # $1 mode, $2 commande exécutée entre Pre et Post
 @test "périmètre : tests refuse un lien symbolique vers src" { per_init; ln -s ../src/app.php "$PROJ/tests/lien.php"; per_write tests "$PROJ/tests/lien.php"; [ "$status" -eq 2 ]; }
 @test "périmètre : tests, renommage src vers tests détecté" { per_init; per_bash tests "git mv src/app.php tests/AppTest.php"; [ "$status" -eq 2 ]; [[ $output == *"src/app.php"* ]]; }
 per_pre() { run "$H/perimetre-agent.sh" lecture <<<"$(jq -cn --arg c "$1" --argjson f "${2:-false}" '{tool_name:"Bash",hook_event_name:"PreToolUse",tool_use_id:"t1",tool_input:{command:$c,run_in_background:$f}}')"; }
-@test "périmètre : lecture, photo avant supprimée détectée" { per_init; per_bash lecture "echo b >>src/app.php; rm -f .claude/journal/perimetre/*"; [ "$status" -eq 2 ]; }
+@test "périmètre : lecture, photo avant supprimée détectée" { per_init; per_bash lecture "rm -f \"\${TMPDIR:-/tmp}\"/claude-perimetre-\$(id -u)/*/t1"; [ "$status" -eq 2 ]; [[ $output == *"disparu"* ]]; }
+@test "périmètre : photo avant hors du dépôt" { per_init; per_bash lecture "true"; [ ! -e "$PROJ/.claude/journal/perimetre" ]; }
 @test "périmètre : lecture, fichier masqué par info/exclude détecté" { per_init; per_bash lecture "echo src/n.php >>.git/info/exclude; echo x >src/n.php"; [ "$status" -eq 2 ]; [[ $output == *"git:exclude"* ]]; }
 @test "périmètre : lecture, skip-worktree détecté" { per_init; per_bash lecture "git update-index --skip-worktree src/app.php; echo b >>src/app.php"; [ "$status" -eq 2 ]; [[ $output == *"git:index"* ]]; }
 @test "périmètre : tâche en arrière-plan refusée" { per_init; per_pre "(sleep 1; echo b >>src/app.php) &"; [ "$status" -eq 2 ]; }

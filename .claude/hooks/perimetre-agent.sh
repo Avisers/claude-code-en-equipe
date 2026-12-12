@@ -92,7 +92,9 @@ etat() { # une ligne par fichier modifié ou non suivi, plus l'état git : <chem
   } | sort
 }
 
-dossier="$projet/.claude/journal/perimetre"
+# Photo « avant » hors du dépôt (dossier 0700 propre à l'utilisateur et au projet) : l'agent ne la trouve pas
+# dans son arbre de travail. Elle reste lisible par le même compte : c'est un filet, pas une frontière.
+dossier="${TMPDIR:-/tmp}/claude-perimetre-$(id -u)/$(printf '%s' "$projet" | git hash-object --stdin)"
 
 case "$outil" in
   Write|Edit|MultiEdit|NotebookEdit)
@@ -107,7 +109,7 @@ case "$outil" in
     ;;
   Bash)
     git -C "$projet" rev-parse --git-dir >/dev/null 2>&1 || exit 0
-    mkdir -p "$dossier"
+    (umask 077 && mkdir -p "$dossier")
     if [ "$evt" = "PreToolUse" ]; then
       # Une écriture lancée en arrière-plan arriverait après le contrôle du PostToolUse.
       if [ "$fond" = true ] || grep -Eq '(^|[^&>])&($|[^&>])|(^|[^[:alnum:]_])(nohup|disown|setsid)([^[:alnum:]_]|$)' <<<"$cmd"; then
