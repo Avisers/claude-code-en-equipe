@@ -39,8 +39,15 @@ branche=$(git -C "$cible" branch --show-current 2>/dev/null || true)
 [ -n "$branche" ] || exit 0
 for b in ${CLAUDE_BRANCHES_PROTEGEES:-main master}; do
   if [ "$branche" = "$b" ]; then
-    echo "Modification refusée : « ${f:-$cible} » est sur la branche protégée « $branche » ($racine). Créez une branche de travail (git switch -c feat/…) ou un worktree, ou créez .claude/branche-libre pour lever la garde localement." >&2
+    echo "Modification refusée : « ${f:-$cible} » est sur la branche protégée « $branche » ($racine). Créez une branche de travail (git switch -c <trigramme>/<type>/<CLE>-<titre>, docs/conventions-git.md) ou un worktree, ou créez .claude/branche-libre pour lever la garde localement." >&2
     exit 2
   fi
 done
+# Convention de nommage (docs/conventions-git.md), si CLAUDE_CONVENTION_BRANCHE=1.
+if [ "${CLAUDE_CONVENTION_BRANCHE:-0}" = 1 ]; then
+  if ! raison=$("$(dirname -- "$0")/convention-git.sh" branche "$branche" 2>&1); then
+    echo "Modification refusée : $raison Renommez-la (git branch -m <nom>) ; nom proposé par .claude/hooks/convention-git.sh nom <trigramme> <type> <CLE> \"<titre du ticket>\"." >&2
+    exit 2
+  fi
+fi
 exit 0

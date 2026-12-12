@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Hook git commit-msg : vérifie le message selon docs/conventions-git.md.
+# Activation (une fois par clone) : git config core.hooksPath .githooks
+set -euo pipefail
+racine=$(git rev-parse --show-toplevel)
+branche=$(git branch --show-current 2>/dev/null || true)
+exec "$racine/.claude/hooks/convention-git.sh" message "$1" "$branche"

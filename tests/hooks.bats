@@ -699,6 +699,41 @@ ecrire() { run "$H/garde-branche.sh" <<<"$(write_json "$1" x)"; }
 @test "branche : fichier hors dépôt autorisé" { depot_commit main; ecrire "$BATS_TEST_TMPDIR/libre/b.ts"; [ "$status" -eq 0 ]; }
 @test "branche : levée de garde du worktree" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; git -C "$PROJ" worktree add -q "$BATS_TEST_TMPDIR/wt" main; mkdir -p "$BATS_TEST_TMPDIR/wt/.claude"; touch "$BATS_TEST_TMPDIR/wt/.claude/branche-libre"; ecrire "$BATS_TEST_TMPDIR/wt/b.ts"; [ "$status" -eq 0 ]; }
 @test "branche : NotebookEdit lu par notebook_path" { depot_commit main; run "$H/garde-branche.sh" <<<"$(jq -cn --arg f "$PROJ/n.ipynb" '{tool_name:"NotebookEdit",tool_input:{notebook_path:$f}}')"; [ "$status" -eq 2 ]; }
+@test "branche : convention inactive par défaut" { init_depot feat/x; run "$H/garde-branche.sh" <"$FIX/write-ok.json"; [ "$status" -eq 0 ]; }
+@test "branche : convention active, nom non conforme refusé" { init_depot feat/x; CLAUDE_CONVENTION_BRANCHE=1 run "$H/garde-branche.sh" <"$FIX/write-ok.json"; [ "$status" -eq 2 ]; [[ $output == *"trigramme"* ]]; }
+@test "branche : convention active, nom conforme accepté" { init_depot abc/feature/PROJ-1-export-csv; CLAUDE_CONVENTION_BRANCHE=1 run "$H/garde-branche.sh" <"$FIX/write-ok.json"; [ "$status" -eq 0 ]; }
+
+# ---------- convention-git ----------
+CG() { run "$H/convention-git.sh" "$@"; }
+msg() { printf '%b' "$1" >"$BATS_TEST_TMPDIR/msg"; CG message "$BATS_TEST_TMPDIR/msg" "${2:-}"; }
+@test "convention : slug accents, apostrophes, doubles tirets" { CG slug "Créer l'export -- été 2026 !"; [ "$output" = "creer-l-export-ete-2026" ]; }
+@test "convention : slug ligatures" { CG slug "Cœur straße"; [ "$output" = "coeur-strasse" ]; }
+@test "convention : slug coupé à 50 sur un mot" { CG slug "un titre vraiment tres long qui depasse largement les cinquante"; [ "$output" = "un-titre-vraiment-tres-long-qui-depasse-largement" ]; }
+@test "convention : nom de branche construit" { CG nom ABC bugfix PROJ-12-PROJ-13 "Prix TTC faux"; [ "$output" = "abc/bugfix/PROJ-12-PROJ-13-prix-ttc-faux" ]; }
+@test "convention : nom avec type inconnu refusé" { CG nom abc feat PROJ-12 "x"; [ "$status" -eq 1 ]; [[ $output == *"type"* ]]; }
+@test "convention : branche conforme" { CG branche abc/hotfix/PROJ-1-crash-paiement; [ "$status" -eq 0 ]; }
+@test "convention : branche numéro d'issue" { CG branche abc/feature/12-export; [ "$status" -eq 0 ]; }
+@test "convention : branche sans trigramme" { CG branche feature/PROJ-1-x; [ "$status" -eq 1 ]; }
+@test "convention : branche sans code" { CG branche abc/feature/export-csv; [ "$status" -eq 1 ]; }
+@test "convention : branche double tiret" { CG branche abc/feature/PROJ-1-a--b; [ "$status" -eq 1 ]; }
+@test "convention : branche majuscules dans le titre" { CG branche abc/feature/PROJ-1-Export; [ "$status" -eq 1 ]; }
+@test "convention : types configurables" { CLAUDE_TYPES_BRANCHE="evol anomalie" CG branche abc/evol/PROJ-1-x; [ "$status" -eq 0 ]; }
+@test "convention : message conforme" { msg 'feature(PROJ-1): ajouter l export\n\nCe qui est fait.\n'; [ "$status" -eq 0 ]; }
+@test "convention : message sans type refusé" { msg 'PROJ-1: ajouter\n\nx\n'; [ "$status" -eq 1 ]; }
+@test "convention : message sans description refusé" { msg 'feature(PROJ-1): ajouter\n'; [ "$status" -eq 1 ]; [[ $output == *"description"* ]]; }
+@test "convention : message sans ligne vide refusé" { msg 'feature(PROJ-1): ajouter\nsuite\n'; [ "$status" -eq 1 ]; }
+@test "convention : titre de plus de 72 caractères refusé" { msg "feature(PROJ-1): aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nx\n"; [ "$status" -eq 1 ]; }
+@test "convention : point final refusé" { msg 'feature(PROJ-1): ajouter.\n\nx\n'; [ "$status" -eq 1 ]; }
+@test "convention : commentaires git ignorés" { msg '# aide\nfeature(PROJ-1): ajouter\n\nx\n# fin\n'; [ "$status" -eq 0 ]; }
+@test "convention : merge et fixup acceptés" { msg 'Merge branch main\n'; [ "$status" -eq 0 ]; msg 'fixup! feature(PROJ-1): x\n'; [ "$status" -eq 0 ]; }
+@test "convention : ticket du commit absent de la branche" { msg 'feature(PROJ-2): x\n\ny\n' abc/feature/PROJ-1-x; [ "$status" -eq 1 ]; [[ $output == *"PROJ-2"* ]]; }
+@test "convention : sous-ticket de la branche accepté" { msg 'bugfix(PROJ-2): x\n\ny\n' abc/bugfix/PROJ-1-PROJ-2-x; [ "$status" -eq 0 ]; }
+@test "convention : branche non conforme, pas de contrôle croisé" { msg 'feature(PROJ-2): x\n\ny\n' feat/kit; [ "$status" -eq 0 ]; }
+@test "convention : hook commit-msg dans un vrai dépôt" {
+  git -C "$PROJ" init -q -b abc/feature/PROJ-1-x; mkdir -p "$PROJ/.claude/hooks"; cp "$H/convention-git.sh" "$PROJ/.claude/hooks/"
+  git -C "$PROJ" config core.hooksPath "$RACINE/.githooks"; echo a >"$PROJ/a"; git -C "$PROJ" add a
+  run git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm "mauvais message"; [ "$status" -ne 0 ]
+  run git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm "feature(PROJ-1): ajouter a" -m "Fichier a."; [ "$status" -eq 0 ]; }
 
 # ---------- journal ----------
 @test "journal : écrit une ligne JSONL sans contenu" {
