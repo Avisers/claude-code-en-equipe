@@ -14,9 +14,13 @@
 set -euo pipefail
 export LC_ALL=C
 mode=${1:-lecture}
-input=$(cat)
-projet=${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd // empty' <<<"$input")}
+# Un seul jq pour tous les champs, séparés par NUL (un chemin peut contenir une tabulation).
+{ IFS= read -r -d '' cwd; IFS= read -r -d '' outil; IFS= read -r -d '' evt; IFS= read -r -d '' id
+  IFS= read -r -d '' f; } < <(jq -j '[.cwd, .tool_name, .hook_event_name, (.tool_use_id // "sans-id"),
+  (.tool_input.file_path // .tool_input.notebook_path)] | map(((. // "") | tostring) + "\u0000") | add')
+projet=${CLAUDE_PROJECT_DIR:-$cwd}
 [ -n "$projet" ] || exit 0
+id=${id//[^A-Za-z0-9_-]/_}
 
 autorise() { # $1 : chemin relatif à la racine du projet
   local p=$1
@@ -51,10 +55,10 @@ etat() { # une ligne par fichier modifié ou non suivi, plus l'état git : <chem
     # --no-renames : un renommage devient suppression + ajout, les deux chemins sont contrôlés.
     g status --porcelain=v1 -uall -z --no-renames | tr '\0' '\n' | while IFS= read -r l; do
       [ ${#l} -gt 3 ] || continue
-      f=${l:3}
-      [[ $f == .claude/journal/* ]] && continue
-      if [ -f "$projet/$f" ]; then h=$(g hash-object -- "$f" || echo x); else h=supprime; fi
-      printf '%s\t%s\n' "$f" "$h"
+      c=${l:3}
+      [[ $c == .claude/journal/* ]] && continue
+      if [ -f "$projet/$c" ]; then h=$(g hash-object -- "$c" || echo x); else h=supprime; fi
+      printf '%s\t%s\n' "$c" "$h"
     done
     printf 'git:HEAD\t%s\n' "$(g rev-parse -q --verify HEAD || echo aucun)"
     printf 'git:refs\t%s\n' "$(g for-each-ref --format='%(refname) %(objectname)' | git hash-object --stdin)"
@@ -64,14 +68,10 @@ etat() { # une ligne par fichier modifié ou non suivi, plus l'état git : <chem
   } | sort
 }
 
-outil=$(jq -r '.tool_name // empty' <<<"$input")
-evt=$(jq -r '.hook_event_name // empty' <<<"$input")
-id=$(jq -r '.tool_use_id // "sans-id"' <<<"$input" | tr -c 'A-Za-z0-9_-' '_')
 dossier="$projet/.claude/journal/perimetre"
 
 case "$outil" in
   Write|Edit|MultiEdit|NotebookEdit)
-    f=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$input")
     [ -n "$f" ] || exit 0
     r=$(relatif "$f")
     [[ $f == /* ]] || f="$projet/$f"
