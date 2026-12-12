@@ -16,6 +16,7 @@ versionnement [SemVer](https://semver.org/lang/fr/).
 - Hook `perimetre-agent.sh`, déclaré dans le frontmatter des agents : `verificateur`, `relecteur-securite` et `relecteur-plan` ne peuvent modifier le dépôt, `testeur` n'écrit que des tests et fixtures, `architecte` que dans `docs/adr/` ; une écriture par Bash hors périmètre est détectée et signalée.
 - Profil de gouvernance strict `entreprise/managed-settings.strict.json` (hooks et règles de la DSI uniquement).
 - Installation par tag (`--branch "$VERSION"`), branche ou SHA.
+- Banc d'essai `outils/banc/` : projet PHP jetable, tickets piégés, 14 scénarios à rejouer en `claude -p` après chaque changement du kit.
 
 ### Modifié
 
