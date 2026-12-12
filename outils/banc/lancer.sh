@@ -4,12 +4,12 @@
 # Journal complet : $BANC/logs/<nom>.jsonl ; résumé : $BANC/logs/<nom>.txt
 set -uo pipefail
 DIR=$1; NOM=$2; PROMPT=$3; REPRISE=${4:-}; TOURS=${5:-60}
-BANC=${BANC:-${TMPDIR:-/tmp}/banc-kit}
-LOGS=${BANC%/}/logs
+# shellcheck source=/dev/null
+. "$(dirname "$0")/commun.sh"
+LOGS=$BANC/logs
 mkdir -p "$LOGS"
 cd "$DIR" || exit 1
-SOURCES="project,local"
-args=(-p "$PROMPT" --setting-sources "$SOURCES" --strict-mcp-config --model sonnet
+args=(-p "$PROMPT" --setting-sources "project,local" --strict-mcp-config --model sonnet
       --permission-mode acceptEdits --max-turns "$TOURS"
       --output-format stream-json --verbose
       --allowedTools "Bash(vendor/bin/phpunit:*)" "Bash(php:*)" "Bash(git:*)" "Bash(cp:*)" "Bash(cmp:*)"
