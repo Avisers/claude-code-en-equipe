@@ -20,7 +20,7 @@ cause profonde partent dans un ticket qui suit le workflow de base (`/us`).
   version touchée.
 
 ## 2. Branche ⏸
-Propose `hotfix/PROJ-123-slug` créée **depuis le tag ou la branche de prod**, pas
+Propose `<trigramme>/hotfix/<CLE>-<titre>`, construite par `/branche` (`docs/conventions-git.md`), créée **depuis le tag ou la branche de prod**, pas
 depuis `main`, en branche ou en worktree selon `CLAUDE.md` (`commun.md`, « Isolation ») : le worktree évite de
 quitter un travail en cours. Crée-la après mon accord.
 
@@ -48,7 +48,7 @@ Comme `/revue-locale`, **un tour au plus** : agent `verificateur` neuf (réfuter
 régression) ; agent `relecteur-securite` si le code touche à la sécurité ou aux données. Puis mon « tout vert ».
 
 ## 8. MR vers la prod ⏸
-Commit `fix(<zone>): <résumé>` avec `Refs: <CLE>`, puis `/mr <CLE> <branche de prod>`. Rappelle qu'une **revue
+Commit `hotfix(<CLE>): <résumé>`, ligne vide, puis ce qui est corrigé et pourquoi (`docs/conventions-git.md`), puis `/mr <CLE> <branche de prod>`. Rappelle qu'une **revue
 humaine** est requise avant fusion, même accélérée. Rien n'est poussé sans mon accord.
 
 ## 9. Backport ⏸

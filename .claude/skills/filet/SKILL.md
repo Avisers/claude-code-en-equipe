@@ -34,7 +34,7 @@ moins une mutation. Un test resté vert est réécrit puis remuté. Vérifie que
 
 ## 5. Commité seul
 N'indexe que les fichiers de test (`git add <tests>`) : `git diff --cached --stat` ne doit montrer qu'eux. Commit
-`test(<zone>): filet de non-régression avant <CLE>`, sans code de l'US ni plan. Ensuite seulement, note le commit,
+`test(<CLE>): filet de non-régression sur <zone>` avec une description (`docs/conventions-git.md`), sans code de l'US ni plan. Ensuite seulement, note le commit,
 les mutations et les bizarreries dans le plan (**Suivi**, **Écarts**), commité à part selon `commun.md`. Propose
 `/realisation <CLE>`.
 

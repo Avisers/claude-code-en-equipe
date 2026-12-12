@@ -31,7 +31,7 @@ Vérifications de `/verif` vertes (voir **Suivi**) ; sinon propose `/verif`. Dif
 4. **Re-vérification ciblée** de ce qui a été touché (tests, lint).
 5. Après 2 tours, ⏸ le dev tranche avec l'état des lieux : points restants, essais faits, positions.
 
-Commit des corrections : `fix(<zone>): <point de revue>`. Fusionner une correction dans un commit existant réécrit
+Commit des corrections : `<type de la branche>(<CLE>): <point de revue>`, ligne vide, puis la correction (`docs/conventions-git.md`). Fusionner une correction dans un commit existant réécrit
 l'historique : ⏸ seulement avec accord, et avant tout push.
 
 ## 4. ⏸ Tout vert ?

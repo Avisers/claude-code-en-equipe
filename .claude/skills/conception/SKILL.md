@@ -20,7 +20,7 @@ risque ou le contrat → statut `à relire` et `/revue-plan`. Écart qui touche 
 Lis le ticket. Vérifie qu'il a des CA et RG numérotés et des exemples ; sinon arrête-toi et propose `/cadrage`. ⏸
 
 ## 2.1 Préparer
-- **Branche** `type/<CLE>-slug` (`feat`, `fix`, `refactor`, `chore`, `docs`), créée depuis la branche de base **à
+- **Branche** `<trigramme>/<type>/<CLE>[-<SOUS-CLE>]-<titre>`, construite par `/branche` (`docs/conventions-git.md`), créée depuis la branche de base **à
   jour** (`git fetch`), en branche ou en worktree selon `CLAUDE.md` (`commun.md`, « Isolation »). Si elle existe
   déjà : resynchronise-la avec la base avant de planifier.
 - Signale toute autre branche en cours qui touche la même zone (`git log --all`, MR ouvertes).

@@ -5,8 +5,12 @@ Chaque skill du workflow (`/cadrage`, `/conception`, `/revue-plan`, `/filet`, `/
 Le workflow complet est décrit dans `docs/workflow/README.md` et ses fiches d'étape.
 
 ## Clé de l'US
-Dans l'ordre : l'argument (`PROJ-123`, `#12`, URL), sinon le nom de branche (`feat/PROJ-123-…`), sinon la
+Dans l'ordre : l'argument (`PROJ-123`, `#12`, URL), sinon le nom de branche (`abc/feature/PROJ-123-…`, `docs/conventions-git.md`), sinon la
 demander. Pour une issue GitLab ou GitHub, la clé est son numéro (`12`).
+
+## Branches et commits
+Branche construite par `/branche`. Tout commit d'une skill suit `docs/conventions-git.md` : `<type>(<CLE>): <titre>`,
+ligne vide, puis la description de ce qui est fait (`docs(<CLE>): suivi du plan` compris).
 
 ## Le plan, fil conducteur
 - Fichier : `docs/us/<CLE>/plan.md`, sur la branche de l'US, d'après `.claude/skills/conception/plan.md`.
