@@ -151,12 +151,16 @@ Avant la revue de l'agent, le dev lit son diff en entier.
 Agent neuf, qui n'a pas écrit le code : il reçoit l'US, le plan et le diff, pas les explications de l'auteur.
 Il ne modifie rien.
 
+**Limite** : en lecture seule (hook `perimetre-agent.sh`), l'agent ne rejoue pas les mutations. Il contrôle leur
+preuve écrite dans la matrice (`fichier:ligne`, changement, test qui a rougi) et rejette une ligne vide, vague ou
+invraisemblable. Sur un risque **élevé**, le dev rejoue `/mutation` sur le diff avant « tout vert ».
+
 #### Checklist
 
 - [ ] Chaque CA et RG est implémenté, cas limites compris.
 - [ ] Le code suit le plan ; les écarts sont déclarés.
 - [ ] Pas de bug, de faille de sécurité ni de fuite de données.
-- [ ] Les tests prouvent ce qu'ils annoncent.
+- [ ] Les tests prouvent ce qu'ils annoncent : preuve écrite de chaque mutation dans la matrice.
 - [ ] Conventions et architecture respectées ; pas de duplication de l'existant.
 - [ ] Rien hors périmètre, pas de code mort.
 

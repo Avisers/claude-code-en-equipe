@@ -27,6 +27,11 @@ Le hook `perimetre-agent.sh` (frontmatter) refuse les écritures hors de ton pé
 3. Cherche la régression : appelants, comportements voisins, migrations, droits, valeurs limites.
 4. Cherche les cas non couverts : chemins sans test, erreurs non gérées, entrées hostiles.
 5. Si l'élément est observable (interface, API), exécute un scénario réel et note le résultat.
+6. Si un plan existe (`docs/us/<CLE>/plan.md`), contrôle la **preuve écrite des mutations** : chaque ligne CA/RG
+   de la matrice cite, colonne « Mutation », la mutation faite (`fichier:ligne`, changement) et le test qui a
+   rougi. Ligne vide ou vague (« ok », « fait »), test cité introuvable, ou test dont l'assertion ne porte pas sur
+   la valeur mutée → point **bloquant**. Tu ne rejoues pas les mutations (lecture seule) : écris-le dans
+   « non vérifié ».
 
 ## Format de sortie
 Verdict **VALIDÉ** ou **REJETÉ**, puis les preuves : commandes lancées avec leur sortie utile, `fichier:ligne` des défauts, scénario de reproduction. Sépare ce qui est prouvé de ce qui n'a pas pu être vérifié (et pourquoi). Un verdict VALIDÉ sans preuve exécutée est interdit.
