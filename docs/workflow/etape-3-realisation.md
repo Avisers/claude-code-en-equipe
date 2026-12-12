@@ -263,7 +263,7 @@ Ils servent en rétrospective à ajuster les conventions et les checklists, pas 
 
 ## Dans le kit
 
-- `/filet <CLE>` : 3.1, d'après les zones à figer du plan ; commit `test(<zone>): filet de non-régression avant <CLE>` seul.
+- `/filet <CLE>` : 3.1, d'après les zones à figer du plan ; commit `test(<CLE>): filet de non-régression sur <zone>` seul (`docs/conventions-git.md`).
 - `/realisation <CLE>` : 3.2, selon le mode de test noté dans le plan ; s'arrête sur tout écart.
 - `/mutation [fichier | diff]` : la preuve par mutation, utilisable seule. À la main par défaut ; avec l'outil de la
   stack s'il est déjà installé (Infection, Stryker, PIT, mutmut, Stryker.NET), limité au diff.
