@@ -13,6 +13,7 @@
 - Chaque ticket suit `docs/workflow/README.md` : `/us <CLE>` enchaîne tout, ou une skill par étape.
 - Le plan validé vit dans `docs/us/<CLE>/plan.md` ; DoR, checklists et règles de revue dans `.claude/skills/`.
 - Branche de base : `<main>` · Branche de prod pour les correctifs urgents : `<tag ou branche>`.
+- Isolation d'une US : `<branche>` (`git switch -c` dans ce dossier) ou `<worktree>` (un dossier par US, à côté du dépôt).
 
 ## Conventions
 - <nommage, structure des dossiers, style imposé>

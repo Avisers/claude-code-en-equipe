@@ -145,8 +145,8 @@ Pour chaque zone existante touchée : les tests qui la couvrent déjà, et ce qu
 | **TDD** | Règles de gestion précises avec exemples, correction d'anomalie, calcul, logique à cas limites |
 | **Test-après** | Intégration visuelle, câblage, exploration d'une API ou d'une bibliothèque mal connue |
 
-L'IA recommande, le dev choisit ; le mode peut différer d'une partie à l'autre de l'US. Les deux modes gardent la
-même exigence de preuve par mutation.
+L'IA recommande, le dev choisit et nomme le mode ; un « ok » n'est pas un choix. Le mode peut différer d'une
+partie à l'autre de l'US. Les deux modes gardent la même exigence de preuve par mutation.
 
 ## Exemple de plan rempli
 
@@ -244,7 +244,8 @@ première version du plan ci-dessus qui avait oublié le fuseau :
 
 #### Corrections
 
-- Le plan est corrigé, puis relu. Un point rejeté l'est avec une raison écrite.
+- Le plan est corrigé, puis relu : le second tour ne part qu'une fois toutes les corrections retenues écrites dans
+  le plan. Un point rejeté l'est avec une raison écrite.
 - **2 tours au plus.** S'il reste un désaccord, ⏸ le dev tranche, avec l'état des lieux : points restants, positions
   des deux côtés.
 

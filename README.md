@@ -86,7 +86,7 @@ cp -n "$KIT/CLAUDE.md" .   # ou un fichier de exemples/<stack>/CLAUDE.md
 mkdir -p docs && cp -r "$KIT/docs/workflow" docs/   # le workflow, lu par les skills
 mkdir -p tests && cp -r "$KIT/tests/." tests/
 chmod +x .claude/hooks/*.sh
-printf '.claude/journal/\n.claude/branche-libre\n.claude/settings.local.json\n' >> .gitignore
+printf '.claude/journal/\n.claude/mutation/\n.claude/branche-libre\n.claude/settings.local.json\n' >> .gitignore
 rm -rf "$KIT"
 ```
 
