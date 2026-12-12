@@ -44,7 +44,8 @@ Dans les deux cas :
 ## 4. Prouver
 Applique `.claude/skills/mutation/SKILL.md` sur le diff : en TDD, le rouge initial ne dispense pas de la mutation
 sur la logique ajoutée ensuite (refactoring, cas limites). Remplis les colonnes « Test réel » et « Mutation » de la
-matrice.
+matrice ; « Mutation » est une preuve lisible sans toi : `fichier:ligne`, changement littéral, test qui a rougi,
+jamais un identifiant de mutant seul (le `verificateur` le rejette).
 
 Tests attendus selon le plan : unitaires (toujours), intégration (base, API, service, message), non-régression
 (code existant), E2E (parcours), visuel navigateur / mobile (UI, états d'erreur, vides et de chargement). Les
