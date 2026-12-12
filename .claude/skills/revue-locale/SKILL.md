@@ -19,6 +19,9 @@ Vérifications de `/verif` vertes (voir **Suivi**) ; sinon propose `/verif`. Dif
 - Si le diff touche authentification, autorisations, requêtes en base, entrées utilisateur, secrets, dépendances ou
   données personnelles : agent `relecteur-securite`, **neuf**, et skill `revue-securite`.
 - Points attendus : gravité (bloquant / à corriger / suggestion), `fichier:ligne`, scénario d'échec, proposition.
+- **Mutations** : le `verificateur` est en lecture seule ; il contrôle la preuve écrite des mutations dans la
+  matrice, il ne les rejoue pas. Si le risque du plan est **élevé**, ⏸ propose au dev de rejouer `/mutation` sur
+  le diff avant « tout vert », et note le résultat dans **Suivi**.
 
 ## 3. Corrections (2 tours au plus)
 1. Présente les points ; propose pour chacun retenu ou rejeté (raison écrite). ⏸ Le dev tranche.
@@ -34,7 +37,7 @@ l'historique : ⏸ seulement avec accord, et avant tout push.
 ## 4. ⏸ Tout vert ?
 Décision **humaine**. Présente l'état de chaque condition, avec sa preuve :
 - [ ] Filet vert, commité avant le code (ou sans objet).
-- [ ] Matrice entièrement couverte, tests prouvés par mutation.
+- [ ] Matrice entièrement couverte, tests prouvés par mutation (preuve écrite ; rejouée si risque élevé).
 - [ ] Vérifications locales vertes sur une branche à jour de sa base.
 - [ ] Revue locale soldée.
 - [ ] Écarts reportés dans le plan.

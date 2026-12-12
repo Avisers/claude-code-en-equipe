@@ -34,7 +34,8 @@ Exemple rempli : `docs/workflow/etape-2-conception.md`, « Exemple de plan rempl
 |---|---|---|---|---|---|
 | RG1 | cas nominal | unitaire | | | |
 
-Les colonnes « Test réel » et « Mutation » sont remplies à l'étape 3 ; la MR les reprend.
+Les colonnes « Test réel » et « Mutation » sont remplies à l'étape 3 ; la MR les reprend. « Mutation » : la preuve
+écrite, `fichier:ligne`, changement, test qui a rougi (exemple : `Remise.php:12` `< 3` → `< 2`, rouge).
 
 ## Zones à figer
 - <zone> : couverte par <tests> ; manque <cas> → filet.
