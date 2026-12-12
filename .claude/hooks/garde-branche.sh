@@ -4,8 +4,9 @@
 # accepté même si le projet est sur main, et l'inverse est refusé. Un fichier hors dépôt git, ou dans
 # un autre dépôt que celui du projet, n'est pas concerné.
 # Branches protégées : CLAUDE_BRANCHES_PROTEGEES (séparées par des espaces), « main master » par défaut.
-# Levée locale : créer le fichier .claude/branche-libre (à ne pas versionner), à la racine du projet
-# ou du worktree visé.
+# Levée locale : un humain crée le fichier .claude/branche-libre (à ne pas versionner) à la racine du
+# dépôt ou du worktree visé ; elle ne vaut que pour ce dossier. Claude ne peut pas l'écrire lui-même
+# (ici pour Write/Edit, dans garde-commandes.sh pour Bash).
 set -euo pipefail
 input=$(cat)
 projet=${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd // empty' <<<"$input")}
@@ -22,6 +23,12 @@ depot_commun() {
 cible=$projet
 f=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$input")
 if [ -n "$f" ]; then
+  shopt -s nocasematch # macOS : .Claude/Branche-Libre est le même fichier
+  if [[ ${f##*/} == branche-libre ]]; then
+    echo "Modification refusée : seul un humain crée .claude/branche-libre pour lever la garde de branche." >&2
+    exit 2
+  fi
+  shopt -u nocasematch
   [[ $f == /* ]] || f="$projet/$f"
   cible=$(dirname -- "$f")
   while [ ! -d "$cible" ]; do cible=$(dirname -- "$cible"); done
@@ -32,8 +39,7 @@ commun_cible=$(depot_commun "$cible")
 [ -n "$commun_projet" ] && [ -n "$commun_cible" ] || exit 0
 [ "$commun_projet" = "$commun_cible" ] || exit 0
 
-racine=$(git -C "$cible" rev-parse --show-toplevel 2>/dev/null || echo "$projet")
-[ -e "$projet/.claude/branche-libre" ] && exit 0
+racine=$(git -C "$cible" rev-parse --show-toplevel 2>/dev/null) || exit 0
 [ -e "$racine/.claude/branche-libre" ] && exit 0
 branche=$(git -C "$cible" branch --show-current 2>/dev/null || true)
 [ -n "$branche" ] || exit 0

@@ -121,7 +121,8 @@ Java, .NET et Python sont des bases de départ. Ajoutez vos commandes maison dan
 > `main` et `master` : on travaille sur une branche de ticket. La liste se règle
 > avec la variable `CLAUDE_BRANCHES_PROTEGEES` (ex. `"main master develop"`).
 > Pour lever la garde sur votre poste seulement, c'est à l'humain de lancer
-> `touch .claude/branche-libre` (fichier ignoré par git).
+> `touch .claude/branche-libre` (fichier ignoré par git) à la racine du dépôt ou du
+> worktree concerné : la levée ne vaut que pour ce dossier.
 
 ### Déploiement par la DSI
 
