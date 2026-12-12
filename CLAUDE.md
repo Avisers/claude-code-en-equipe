@@ -16,6 +16,8 @@
 - Isolation d'une US : `<branche>` (`git switch -c` dans ce dossier) ou `<worktree>` (un dossier par US, à côté du dépôt).
 
 ## Conventions
+- Git (`docs/conventions-git.md`) : branche `<trigramme>/<type>/<CLE>[-<SOUS-CLE>]-<titre>` construite par
+  `/branche` ; commit `<type>(<CLE>): <titre>`, ligne vide, puis la description. Hook git : `git config core.hooksPath .githooks`.
 - <nommage, structure des dossiers, style imposé>
 - Toute nouvelle fonctionnalité arrive avec ses tests.
 - Suivre le style du code existant plutôt que celui des exemples trouvés en ligne.

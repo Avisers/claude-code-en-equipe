@@ -55,9 +55,9 @@ Le détail, les fiches de chaque étape et les schémas sont dans [docs/workflow
 |---|---|
 | `CLAUDE.md` | Modèle commenté : décrire le projet, ses conventions et ses interdits |
 | `.claude/settings.json` | Permissions partagées et branchement des hooks |
-| `.claude/skills/` | Une skill par action du workflow (`/us`, `/cadrage`, `/conception`, `/revue-plan`, `/filet`, `/realisation`, `/mutation`, `/verif`, `/revue-locale`, `/mr`, `/ci`, `/remarques`, `/revue-pr`), hors workflow (`/hotfix`, `/incident`, `/adr`, `/onboarding`, `/dette`) et `revue-securite` ; modèles d'équipe à côté (DoR, gabarits, checklists) |
+| `.claude/skills/` | Une skill par action du workflow (`/us`, `/cadrage`, `/conception`, `/revue-plan`, `/filet`, `/realisation`, `/mutation`, `/verif`, `/revue-locale`, `/mr`, `/ci`, `/remarques`, `/revue-pr`), hors workflow (`/branche`, `/hotfix`, `/incident`, `/adr`, `/onboarding`, `/dette`) et `revue-securite` ; modèles d'équipe à côté (DoR, gabarits, checklists) |
 | `.claude/agents/` | Sous-agents : `relecteur-plan`, `verificateur`, `correcteur`, `relecteur-securite`, `testeur`, `architecte` |
-| `.claude/hooks/` | `garde-secrets.sh`, `qualite.sh`, `garde-commandes.sh`, `garde-branche.sh`, `journal.sh`, `perimetre-agent.sh` (périmètre d'écriture des agents) ; tests dans `tests/hooks.bats` |
+| `.claude/hooks/` | `garde-secrets.sh`, `qualite.sh`, `garde-commandes.sh`, `garde-branche.sh`, `journal.sh`, `perimetre-agent.sh` (périmètre d'écriture des agents), `convention-git.sh` (noms de branche et messages de commit, `docs/conventions-git.md`) ; tests dans `tests/hooks.bats` |
 | `.claude/hooks/motifs/` | Commandes bloquées par stack : Symfony, Angular, bases de données, infrastructure, forge, Java, .NET, Python |
 | `entreprise/managed-settings.json` | Politique imposée par la DSI, profil équipe : hooks et règles du dépôt actifs (déploiement MDM) |
 | `entreprise/managed-settings.strict.json` | Profil strict : seuls les hooks et règles de la DSI s'appliquent |
