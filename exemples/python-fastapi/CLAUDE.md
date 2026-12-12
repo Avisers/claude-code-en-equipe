@@ -3,6 +3,7 @@
 ## Projet
 - Stack : Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 (async), Alembic, PostgreSQL.
 - Lancer : `uvicorn app.main:app --reload` · Tests : `pytest` · Lint : `ruff check .` · Format : `ruff format .` · Types : `mypy app`
+- Architecture : `lint-imports` (import-linter) si configuré · Mutation : `mutmut run` si installé, sinon à la main
 
 ## Conventions
 - Structure : `app/routers`, `app/services`, `app/models` (SQLAlchemy), `app/schemas` (Pydantic) ; routeurs minces.

@@ -1,6 +1,7 @@
 ---
+name: adr
 description: Rédiger un Architecture Decision Record au format MADR dans docs/adr/, avec numérotation automatique
-argument-hint: <titre de la décision>
+argument-hint: "<titre de la décision>"
 allowed-tools: Read, Grep, Glob, Write, Bash(ls:*), Bash(git log:*)
 ---
 Décision : $ARGUMENTS

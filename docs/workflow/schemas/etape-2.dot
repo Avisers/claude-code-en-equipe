@@ -1,0 +1,63 @@
+digraph e2 {
+  graph [rankdir=TB, bgcolor="#F1F1F1", fontname="Noto Sans", fontsize=22, pad=0.6, nodesep=0.5, ranksep=0.45, splines=spline, newrank=true, labelloc=t, labeljust=l,
+         label="Étape 2 — Conception, en quatre sous-étapes"];
+  node [fontname="Noto Sans", fontsize=15, color="#1E1E1E", penwidth=1.6, shape=box, style="rounded,filled", fillcolor="#ACA6F8", margin="0.25,0.14"];
+  edge [fontname="Noto Sans", fontsize=12, color="#1E1E1E", penwidth=1.2, arrowsize=0.7];
+
+  deb [label="◀ US Ready (étape 1)", fillcolor="#FFDD33"];
+
+  subgraph cluster_a {
+    label="2.1 Préparer — que fait le code aujourd'hui ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
+    br   [label="Branche à jour sur la base\nnom = clé de l'US\nautre US sur la zone ?"];
+    expl [label="Explorer le code (IA)\ncomportement actuel cité fichier:ligne\nexistant réutilisable · motif voisin\nanomalie reproduite"];
+    ok1  [label="Le dev sait dire\noù intervenir ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+  }
+  subgraph cluster_b {
+    label="2.2 Concevoir — qu'est-ce qu'on change ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
+    plan [label="Plan technique (IA + dev)\nrésumé · impacts back / API / front / UI\npoints de vigilance"];
+    var  [label="Plusieurs voies ?\n2-3 variantes chiffrées\nune recommandée"];
+    choix[label="⏸ Le dev tranche", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+    risk [label="Niveau de risque\nfaible · moyen · élevé\nquestions · hypothèses"];
+  }
+  subgraph cluster_c {
+    label="2.3 Définir la preuve — comment saura-t-on que c'est fini ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
+    mat  [label="Matrice CA/RG → tests\naucune ligne vide"];
+    zon  [label="Zones à figer\n→ filets de l'étape 3"];
+    mode [label="⏸ Mode de test\nTDD ou test-après", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+  }
+  subgraph cluster_d {
+    label="2.4 Relire et valider — le plan tient-il ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
+    rev  [label="Revue du plan\npar un agent neuf\nchecklist · gravité · preuve"];
+    pts  [label="Points ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    corr [label="Corriger le plan\n≤ 2 tours, puis ⏸ le dev tranche"];
+    val  [label="⏸ Plan validé\npar le dev ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+  }
+
+  fin  [label="▶ Étape 3 — Réalisation\nplan conservé avec le ticket", fillcolor="#FFDD33"];
+  po   [label="Question métier\n→ PO (étape 1)", fillcolor="#F6B6F0"];
+  dec  [label="Trop gros\n→ découpage (étape 1)", fillcolor="#F6B6F0"];
+  lead [label="Choix structurant\n→ lead / équipe", fillcolor="#FFFFFF"];
+  ecart[label="◀ Écart signalé\npar l'étape 3", fillcolor="#FFFFFF"];
+
+  deb -> br -> expl -> ok1;
+  ok1:e -> expl:e [xlabel=" non : explorer encore", constraint=false, color="#666666"];
+  ok1 -> plan [label=" oui"];
+  plan -> var -> choix -> risk;
+  choix -> lead [style=dashed, dir=both, label=" structurant"];
+  risk -> mat; risk -> zon; mat -> mode; zon -> mode;
+  mode -> rev -> pts;
+  pts -> corr [label=" oui"]; corr -> rev [constraint=false];
+  pts -> val [label=" non"];
+  val -> fin [label=" oui"];
+  val -> dec [label=" trop gros"];
+  val:e -> plan:e [xlabel="non : remarques", constraint=false, color="#666666"];
+  plan -> po [style=dashed, dir=both, label=" ambiguïté ⇄ réponse"];
+  ecart -> plan [style=dashed];
+
+  { rank=same; ecart; plan; po; }
+  ecart -> plan [style=invis];
+  { rank=same; choix; lead; }
+  { rank=same; pts; corr; }
+  { rank=same; fin; dec; }
+
+}

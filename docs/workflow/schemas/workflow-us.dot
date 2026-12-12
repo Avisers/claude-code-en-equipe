@@ -1,0 +1,133 @@
+digraph workflow_us {
+  graph [rankdir=TB, bgcolor="#F1F1F1", fontname="Noto Sans", fontsize=22, pad=0.6,
+         nodesep=0.45, ranksep=0.45, newrank=true, splines=spline,
+         label="Workflow d'une US — du cadrage à la revue", labelloc=t, labeljust=l];
+  node  [fontname="Noto Sans", fontsize=15, color="#1E1E1E", penwidth=1.6,
+         shape=box, style="rounded,filled", fillcolor="#ACA6F8", margin="0.25,0.14"];
+  edge  [fontname="Noto Sans", fontsize=12, color="#1E1E1E", penwidth=1.2, arrowsize=0.7];
+
+  // Styles
+  //   jaune    : début / fin
+  //   violet   : action
+  //   bleu     : décision automatique
+  //   saumon   : décision humaine ⏸
+  //   rose     : agent indépendant
+
+  subgraph cluster_1 {
+    label="1. Cadrage"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444";
+    besoin   [label="Besoin métier", fillcolor="#FFDD33"];
+    dor_def  [label="DoR écrite une fois\npar l'équipe", shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#9A9A9A", fontsize=13];
+    us       [label="US rédigée\npar le PO"];
+    affinage [label="Affinage\nPO + devs + QA"];
+    dor_ok   [label="⏸ DoR\ncochée ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+    planning [label="Sprint planning"];
+    vers2 [label="Étape 2 ▶", shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#1E1E1E", fontsize=13, margin="0.2,0.08"];
+  }
+
+  subgraph cluster_2 {
+    label="2. Conception"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444";
+    branche    [label="Branche"];
+    plan       [label="Plan technique (IA + dev)\nimpacts · matrice CA/RG → tests\nzones à figer"];
+    mode       [label="⏸ Mode de test\nchoisi par le dev", fillcolor="#F9B2AC"];
+    revue_plan [label="Revue du plan\nagent indépendant", fillcolor="#F6B6F0"];
+    plan_pts   [label="Points ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    plan_ok    [label="⏸ Plan validé\npar le dev ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+    ret1 [label="↩ US, étape 1", shape=box, style="rounded,filled,dashed", fillcolor="#FFFFFF", color="#555555", fontsize=12, margin="0.15,0.06"];
+    vers3 [label="Étape 3 ▶", shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#1E1E1E", fontsize=13, margin="0.2,0.08"];
+  }
+
+  subgraph cluster_3 {
+    label="3. Réalisation"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444";
+    existant [label="Code existant\ntouché ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    filet    [label="Filet de non-régression\nvert · prouvé par mutation\n→ commit seul"];
+    code     [label="Code + tests\nTDD ou test-après"];
+    mutation [label="Mutation\ncasser le code"];
+    fake     [label="Test\nresté vert ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    tests    [label="Tests : unitaires · intégration\nnon-régression · E2E · visuel"];
+    checks   [label="Vérifications locales\nlint · types · archi · suite"];
+    revue_loc[label="Revue de code locale\nagent indépendant", fillcolor="#F6B6F0"];
+    loc_pts  [label="Points ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    corr     [label="Correction\nagent neuf"];
+    logique  [label="Logique\ntouchée ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    mut2     [label="Mutation ciblée\n+ contre-revue", fillcolor="#F6B6F0"];
+    reverif  [label="Re-vérif ciblée"];
+    vert     [label="⏸ Tout\nvert ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+    ret2 [label="↩ Plan, étape 2", shape=box, style="rounded,filled,dashed", fillcolor="#FFFFFF", color="#555555", fontsize=12, margin="0.15,0.06"];
+    vers4 [label="Étape 4 ▶", shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#1E1E1E", fontsize=13, margin="0.2,0.08"];
+  }
+
+  subgraph cluster_4 {
+    label="4. Revue"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444";
+    push     [label="Commits · push\nMR en DRAFT"];
+    ci       [label="CI\nverte ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    fix_ci   [label="Diagnostic\ncorrection · push"];
+    manuel   [label="Tests manuels\ndu dev"];
+    dev_ok   [label="⏸ OK pour\nle dev ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+    ready    [label="MR en READY\nrelecteur assigné"];
+    lead     [label="⏸ Revue humaine\ndu lead", fillcolor="#F9B2AC"];
+    approuve [label="⏸ Approuvée ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+    fix_lead [label="Corriger · push · CI\n(+ tests manuels\nsi écran changé)"];
+    merge    [label="Merge", fillcolor="#FFDD33"];
+    ret3 [label="↩ Code, étape 3", shape=box, style="rounded,filled,dashed", fillcolor="#FFFFFF", color="#555555", fontsize=12, margin="0.15,0.06"];
+  }
+
+  // 1. Cadrage
+  besoin -> us -> affinage -> dor_ok;
+  dor_def -> affinage [style=dashed, arrowhead=none, color="#9A9A9A"];
+  dor_ok -> us       [xlabel="non : retour PO\nou découpage", constraint=false];
+  dor_ok -> planning [label=" oui"];
+  planning -> vers2;
+
+  // 2. Conception
+  branche -> plan -> mode -> revue_plan -> plan_pts;
+  plan_pts -> plan    [xlabel="oui : corrections\n≤ 2 tours", constraint=false];
+  plan_pts -> plan_ok [label=" non"];
+  plan_ok -> plan     [xlabel="non", constraint=false];
+  plan_ok -> ret1 [label=" ambiguïté\n métier", style=dashed];
+  plan_ok -> vers3 [label=" oui"];
+
+  // 3. Réalisation
+  existant -> filet [label=" oui"];
+  existant -> code  [label=" non"];
+  filet -> code;
+  code -> ret2 [xlabel="cas oublié /\nimpossibilité", style=dashed];
+  code -> mutation -> fake;
+  fake -> code      [xlabel="oui : test fake,\nréécrire", constraint=false];
+  fake -> tests     [label=" non"];
+  tests -> checks -> revue_loc -> loc_pts;
+  loc_pts -> corr   [label=" oui"];
+  loc_pts -> vert   [label=" non"];
+  corr -> logique;
+  logique -> mut2   [label=" oui"];
+  logique -> reverif[label=" non"];
+  mut2 -> reverif;
+  reverif -> loc_pts[xlabel="≤ 2 tours,\npuis ⏸ humain", constraint=false];
+  vert -> code      [xlabel="non : retour au\npoint qui échoue", constraint=false];
+  vert -> vers4 [label=" oui"];
+
+  // 4. Revue
+  push -> ci;
+  ci -> fix_ci      [label=" non"];
+  fix_ci -> ci      [xlabel="≤ 2 tours", constraint=false];
+  ci -> manuel      [label=" oui"];
+  manuel -> dev_ok;
+  dev_ok -> ret3 [xlabel="non", style=dashed];
+  dev_ok -> ready   [label=" oui"];
+  ready -> lead -> approuve;
+  approuve -> fix_lead [label=" non"];
+  fix_lead -> lead  [xlabel="nouvelle\ndemande", constraint=false];
+  approuve -> merge [label=" oui"];
+
+  // Légende
+  subgraph cluster_legende {
+    label="Légende"; style="rounded,filled"; fillcolor="#FFFFFF"; color="#9A9A9A"; fontsize=15;
+    l1 [label="Début / fin", fillcolor="#FFDD33", fontsize=12];
+    l2 [label="Action", fontsize=12];
+    l3 [label="Agent indépendant", fillcolor="#F6B6F0", fontsize=12];
+    l4 [label="Décision\nautomatique", shape=diamond, fillcolor="#86B7FF", fontsize=11, margin="0.02,0.02"];
+    l5 [label="⏸ Décision\nhumaine", shape=diamond, fillcolor="#F9B2AC", fontsize=11, margin="0.02,0.02"];
+    l1 -> l2 -> l3 -> l4 -> l5 [style=invis];
+  }
+  planning -> l1 [style=invis];
+  { rank=same; besoin; branche; existant; push; }
+}

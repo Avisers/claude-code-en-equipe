@@ -3,6 +3,7 @@
 ## Projet
 - Stack : Java 21, Spring Boot 3.x, Spring Security, Spring Data JPA, Flyway, PostgreSQL, Maven (ou Gradle).
 - Lancer : `./mvnw spring-boot:run` · Tests : `./mvnw verify` · Style : `./mvnw spotless:apply` · Analyse : `./mvnw sonar:sonar`
+- Architecture : tests ArchUnit si présents · Mutation : `./mvnw org.pitest:pitest-maven:mutationCoverage -DtargetClasses=<classes du diff>` si PIT est configuré, sinon à la main
 
 ## Conventions
 - Architecture en couches : `controller` → `service` → `repository` ; pas de logique métier dans les contrôleurs.

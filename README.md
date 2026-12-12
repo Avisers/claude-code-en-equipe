@@ -2,12 +2,13 @@
 
 Un kit pour qu'une équipe de développeurs utilise Claude Code **de la même façon**,
 sans perdre la maîtrise du code ni la sécurité : contexte de projet partagé,
-commandes communes du ticket à la merge request, agents spécialisés, garde-fous
+un workflow d'US commun du cadrage au merge, une skill par étape, agents spécialisés, garde-fous
 automatiques, politique déployable par la DSI et vérification en CI.
 
 > **English summary.** A starter kit to adopt Claude Code as a team, from ticket to
-> merge request: a shared `CLAUDE.md` template, slash commands (`/ticket`, `/pr`,
-> `/revue-pr`, `/hotfix`, `/incident`, `/adr`…), specialised subagents, hooks
+> merge request: a shared `CLAUDE.md` template, a 4-step user story workflow (scoping,
+> design, build, review) with one skill per step (`/us`, `/cadrage`, `/conception`, `/filet`,
+> `/mutation`, `/revue-locale`, `/mr`, `/ci`…), specialised subagents, hooks
 > (secret scanning, quality, destructive command guard, branch guard, audit log),
 > a security review skill, enterprise managed settings (MDM), MCP templates (Jira,
 > Confluence, GitLab, GitHub, Sentry, SonarQube), Bedrock/Vertex/OTel samples and
@@ -24,26 +25,29 @@ les applique à tout le monde.
 
 ## Le workflow
 
+Chaque ticket suit le même workflow en quatre étapes, avec l'IA dans la boucle et des arrêts humains (⏸).
+On l'enchaîne avec `/us PROJ-123`, ou on lance une seule action avec la skill de l'étape.
+
 ```text
- Ticket (Jira / issue GitLab / issue GitHub)
-   │  /cadrage        clarifier, découper
-   ▼
- /ticket  ──►  branche  ──►  plan  ──►  tests d'abord  ──►  implémentation
-                              │ validation humaine           │ hooks : secrets, qualité,
-                              ▼                              ▼ commandes, branche
-                           vérification (agent verificateur, tests, lint)
-   │
-   ▼
- /pr  ──►  PR / MR  ──►  CI (verif)        ──►  /revue-pr + relecteur-securite
-                                                          │
-                                         revue humaine obligatoire ◄┘
-                                                          │
-                                                        merge
-                                                          │
-                          incident ? /incident (Sentry) ─► /hotfix
+ 1. CADRAGE      /cadrage       US avec CA et RG numérotés, exemples ──► ⏸ DoR cochée par l'équipe
+        │
+ 2. CONCEPTION   /conception    branche, plan docs/us/<CLE>/plan.md, matrice CA/RG → tests ──► ⏸ mode de test
+                 /revue-plan    revue par un agent neuf (2 tours max) ──► ⏸ plan validé
+        │
+ 3. RÉALISATION  /filet         non-régression : vert, prouvé par mutation, commité seul
+                 /realisation   TDD ou test-après ; /mutation sur le diff ; écart ──► retour au plan
+                 /verif         lint, types, architecture, tests, navigateur ──► ⏸ diff relu
+                 /revue-locale  agent neuf + sécurité, corrections par un autre (2 tours max) ──► ⏸ tout vert
+        │
+ 4. REVUE        /mr            ⏸ push, MR en Draft décrite depuis le plan
+                 /ci            diagnostic, correction (2 tours max)
+                 tests manuels du dev ──► /mr --ready ──► ⏸ revue humaine (/remarques) ──► ⏸ merge
+
+ hooks à chaque étape : secrets, qualité, commandes dangereuses, branche protégée, journal
+ incident ? /incident (Sentry) ──► /hotfix (workflow raccourci, preuve intacte)
 ```
 
-Le détail pas à pas est dans [docs/workflow.md](docs/workflow.md).
+Le détail, les fiches de chaque étape et les schémas sont dans [docs/workflow/](docs/workflow/README.md).
 
 ## Contenu
 
@@ -51,20 +55,22 @@ Le détail pas à pas est dans [docs/workflow.md](docs/workflow.md).
 |---|---|
 | `CLAUDE.md` | Modèle commenté : décrire le projet, ses conventions et ses interdits |
 | `.claude/settings.json` | Permissions partagées et branchement des hooks |
-| `.claude/commands/` | `/ticket`, `/cadrage`, `/pr`, `/revue-pr`, `/hotfix`, `/incident`, `/adr`, `/onboarding`, `/dette` |
-| `.claude/agents/` | Sous-agents : `relecteur-securite`, `testeur`, `architecte`, `verificateur` |
-| `.claude/hooks/` | `garde-secrets.sh`, `qualite.sh`, `garde-commandes.sh`, `garde-branche.sh`, `journal.sh` ; tests dans `tests/hooks.bats` |
+| `.claude/skills/` | Une skill par action du workflow (`/us`, `/cadrage`, `/conception`, `/revue-plan`, `/filet`, `/realisation`, `/mutation`, `/verif`, `/revue-locale`, `/mr`, `/ci`, `/remarques`, `/revue-pr`), hors workflow (`/branche`, `/hotfix`, `/incident`, `/adr`, `/onboarding`, `/dette`) et `revue-securite` ; modèles d'équipe à côté (DoR, gabarits, checklists) |
+| `.claude/agents/` | Sous-agents : `relecteur-plan`, `verificateur`, `correcteur`, `relecteur-securite`, `testeur`, `architecte` |
+| `.claude/hooks/` | `garde-secrets.sh`, `qualite.sh`, `garde-commandes.sh`, `garde-branche.sh`, `journal.sh`, `perimetre-agent.sh` (périmètre d'écriture des agents), `convention-git.sh` (noms de branche et messages de commit, `docs/conventions-git.md`) ; tests dans `tests/hooks.bats` |
 | `.claude/hooks/motifs/` | Commandes bloquées par stack : Symfony, Angular, bases de données, infrastructure, forge, Java, .NET, Python |
-| `.claude/skills/revue-securite/` | Skill de relecture sécurité du code généré |
-| `entreprise/managed-settings.json` | Politique imposée par la DSI (déploiement MDM) |
+| `entreprise/managed-settings.json` | Politique imposée par la DSI, profil équipe : hooks et règles du dépôt actifs (déploiement MDM) |
+| `entreprise/managed-settings.strict.json` | Profil strict : seuls les hooks et règles de la DSI s'appliquent |
 | `entreprise/mcp.json.exemple` | Serveurs MCP : Jira, Confluence, GitLab, GitHub, Sentry, SonarQube |
 | `entreprise/*.env.exemple` | Bedrock, Vertex AI, OpenTelemetry |
 | `docs/gouvernance.md` | Gouvernance : données, droits, audit, conformité |
 | `.github/workflows/` | CI GitHub : `verif`, `release` |
 | `.gitlab-ci.yml` | CI GitLab équivalente |
 | `.github/` | Templates de PR et de MR |
-| `docs/workflow.md`, `docs/adoption.md` | Cycle de dev complet ; déploiement par vagues |
+| `docs/workflow/` | Workflow d'une US : vue d'ensemble, fiche de chaque étape, schémas (`.dot`, `.svg`, `.png`) |
+| `docs/adoption.md` | Déploiement par vagues |
 | `exemples/` | `CLAUDE.md` remplis : Symfony, Angular, Java Spring, .NET, FastAPI |
+| `outils/banc/` | Banc d'essai : rejouer le workflow sur un projet jetable après chaque changement du kit |
 
 ## Installation
 
@@ -72,18 +78,26 @@ Le détail pas à pas est dans [docs/workflow.md](docs/workflow.md).
 
 ```bash
 # depuis la racine de votre projet
+VERSION=v2.0.0   # un tag publié ; pour tester une branche ou un SHA, voir ci-dessous
 KIT=$(mktemp -d)
-git clone --depth 1 https://github.com/Avisers/claude-code-en-equipe "$KIT"
+git clone --depth 1 --branch "$VERSION" https://github.com/Avisers/claude-code-en-equipe "$KIT"
 [ -d .claude ] && cp -r .claude .claude.sauvegarde   # si un .claude/ existe déjà
 cp -r "$KIT/.claude" .
 cp -n "$KIT/CLAUDE.md" .   # ou un fichier de exemples/<stack>/CLAUDE.md
+mkdir -p docs && cp -r "$KIT/docs/workflow" docs/   # le workflow, lu par les skills
 mkdir -p tests && cp -r "$KIT/tests/." tests/
 chmod +x .claude/hooks/*.sh
-printf '.claude/journal/\n.claude/branche-libre\n.claude/settings.local.json\n' >> .gitignore
+printf '.claude/journal/\n.mutation/\n.claude/branche-libre\n.claude/settings.local.json\n' >> .gitignore
 rm -rf "$KIT"
 ```
 
-Puis remplissez `CLAUDE.md` et adaptez les commandes de `qualite.sh` à votre outillage.
+Le tag fige la version : deux installations du même tag donnent les mêmes fichiers, quelle que soit la
+branche par défaut. Pour essayer une branche, `VERSION=<nom-de-branche>` suffit ; pour un SHA précis, remplacez
+le clone par `git clone https://github.com/Avisers/claude-code-en-equipe "$KIT" && git -C "$KIT" checkout <sha>`.
+
+Puis remplissez `CLAUDE.md` (dont les commandes de types, d'architecture et de mutation) et adaptez les commandes
+de `qualite.sh` à votre outillage. Les modèles d'équipe (DoR, checklists, règles de revue) sont dans
+`.claude/skills/*/` : adaptez-les en équipe, ils sont lus par les skills.
 Les hooks demandent `bash` et `jq`. Pour tester les hooks : `bats tests/hooks.bats`.
 
 **Hook `qualite.sh` : ce qui tourne par défaut.** Un hook s'exécute hors du bac à sable, avec vos droits.
@@ -107,7 +121,8 @@ Java, .NET et Python sont des bases de départ. Ajoutez vos commandes maison dan
 > `main` et `master` : on travaille sur une branche de ticket. La liste se règle
 > avec la variable `CLAUDE_BRANCHES_PROTEGEES` (ex. `"main master develop"`).
 > Pour lever la garde sur votre poste seulement, c'est à l'humain de lancer
-> `touch .claude/branche-libre` (fichier ignoré par git).
+> `touch .claude/branche-libre` (fichier ignoré par git) à la racine du dépôt ou du
+> worktree concerné : la levée ne vaut que pour ce dossier.
 
 ### Déploiement par la DSI
 
@@ -121,11 +136,11 @@ Voir [docs/gouvernance.md](docs/gouvernance.md).
 
 ## Démarrage en 10 minutes
 
-1. **(2 min)** Copiez `.claude/` et `CLAUDE.md` dans le dépôt, `chmod +x` sur les hooks.
+1. **(2 min)** Copiez `.claude/`, `CLAUDE.md` et `docs/workflow/` dans le dépôt, `chmod +x` sur les hooks.
 2. **(3 min)** Remplissez `CLAUDE.md` : stack, commandes, sécurité, interdits (partez d'un exemple de `exemples/`).
 3. **(1 min)** Branchez Jira ou GitLab : `cp entreprise/mcp.json.exemple .mcp.json`, puis retirez les serveurs inutiles. Les jetons restent en variables d'environnement.
-4. **(3 min)** Lancez `claude`, puis `/ticket PROJ-123` sur un petit ticket réel.
-5. **(1 min)** Relisez le diff, ouvrez la PR avec `/pr`, laissez un collègue relire.
+4. **(3 min)** Lancez `claude`, puis `/us PROJ-123` sur un petit ticket réel (ou `/conception PROJ-123` pour une seule étape).
+5. **(1 min)** Relisez le diff, ouvrez la MR avec `/mr`, testez à la main, passez-la en Ready, laissez un collègue relire.
 
 ## Principes
 
@@ -133,7 +148,7 @@ Voir [docs/gouvernance.md](docs/gouvernance.md).
 2. **Les garde-fous sont automatiques.** Une règle que l'outil peut contourner n'en est pas une.
 3. **Rien n'est fusionné sans relecture humaine.** Le kit aide à relire, il ne relit pas à votre place.
 4. **La sécurité se vérifie côté serveur.** Un contrôle dans l'interface n'est pas un contrôle d'accès.
-5. **Les tests viennent d'abord.** Une fonctionnalité sans test n'est pas terminée.
+5. **Les tests sont prouvés.** Un test qu'on n'a jamais vu rougir (TDD ou mutation) ne prouve rien.
 6. **Tout est traçable.** Le journal d'audit et la CI permettent de savoir qui a fait quoi.
 
 ## Compatibilité

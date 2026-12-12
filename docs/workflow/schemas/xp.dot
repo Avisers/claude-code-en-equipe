@@ -1,0 +1,116 @@
+digraph xp {
+  graph [rankdir=TB, bgcolor="#F1F1F1", fontname="Noto Sans", fontsize=22, pad=0.6,
+         nodesep=0.45, ranksep=0.45, newrank=true, splines=spline,
+         label="Extreme Programming (XP) — du projet à la ligne de code", labelloc=t, labeljust=l];
+  node  [fontname="Noto Sans", fontsize=15, color="#1E1E1E", penwidth=1.6,
+         shape=box, style="rounded,filled", fillcolor="#ACA6F8", margin="0.25,0.14"];
+  edge  [fontname="Noto Sans", fontsize=12, color="#1E1E1E", penwidth=1.2, arrowsize=0.7];
+
+  // Styles
+  //   jaune  : début / fin
+  //   violet : action de l'équipe
+  //   rose   : action du client
+  //   bleu   : décision automatique
+  //   saumon : décision humaine ⏸
+
+  subgraph cluster_projet {
+    label="1. Projet — boucle des releases (mois)"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444";
+    besoin    [label="Besoin client", fillcolor="#FFDD33"];
+    stories   [label="User stories\nécrites par le client", fillcolor="#F6B6F0"];
+    metaphore [label="Spike d'architecture\nmétaphore du système"];
+    release   [label="Planning game de release\nle client priorise\nles devs estiment"];
+    sur       [label="Estimation\nsûre ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    spike     [label="Spike timeboxé\nprototype jetable"];
+    vers_it   [label="Itération ▶", fillcolor="#FFFFFF", fontsize=13, margin="0.2,0.08"];
+    accept    [label="Tests d'acceptation\nécrits par le client\nautomatisés", fillcolor="#F6B6F0"];
+    passent   [label="Tests\nacceptés ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    livraison [label="Petite livraison\nen production"];
+    client_ok [label="⏸ Le client\nveut continuer ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+    fin       [label="Produit livré", fillcolor="#FFDD33"];
+  }
+
+  subgraph cluster_iteration {
+    label="2. Itération — 1 à 2 semaines"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444";
+    it_plan   [label="Planning d'itération\nstories → tâches\nvélocité précédente"];
+    standup   [label="Stand-up quotidien"];
+    binome    [label="Un binôme\nprend une tâche"];
+    vers_tdd  [label="TDD ▶", fillcolor="#FFFFFF", fontsize=13, margin="0.2,0.08"];
+    ci        [label="Intégration continue\ntoute la suite\nverte ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    reparer   [label="Réparer tout de suite\n(le build passe avant tout)"];
+    taches    [label="Tâches\nrestantes ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    fin_it    [label="Fin d'itération\nvélocité mesurée"];
+    retour_pr [label="◀ Tests d'acceptation", fillcolor="#FFFFFF", fontsize=13, margin="0.2,0.08"];
+  }
+
+  subgraph cluster_tdd {
+    label="3. Programmation — binôme + TDD (minutes)"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444";
+    rouge     [label="Écrire un test\nqui échoue — ROUGE"];
+    echoue    [label="Le test\néchoue ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    vert      [label="Code minimal\npour passer — VERT"];
+    refacto   [label="Refactoring\nconception simple · YAGNI"];
+    fini      [label="⏸ Tâche finie\npour le binôme ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+    integrer  [label="Intégrer\n(plusieurs fois par jour)"];
+    retour_it [label="◀ Intégration continue", fillcolor="#FFFFFF", fontsize=13, margin="0.2,0.08"];
+  }
+
+  // 1. Projet
+  besoin -> stories -> release -> sur;
+  stories -> metaphore -> release;
+  sur -> spike     [label=" non"];
+  spike -> release [xlabel="estimation\nrévisée", constraint=false];
+  sur -> vers_it   [label=" oui"];
+  vers_it -> accept [style=invis];
+  accept -> passent;
+  passent -> livraison [label=" oui"];
+  passent -> vers_it   [xlabel="non : bugs\nitération suivante", constraint=false];
+  livraison -> client_ok;
+  client_ok -> stories [xlabel="oui : nouvelles stories\nnouvelles priorités", constraint=false];
+  client_ok -> fin     [label=" non"];
+
+  // 2. Itération
+  it_plan -> standup -> binome -> vers_tdd;
+  vers_tdd -> ci [style=invis];
+  ci -> reparer   [label=" non"];
+  reparer -> ci   [constraint=false];
+  ci -> taches    [label=" oui"];
+  taches -> standup [xlabel="oui : jour suivant\nbinômes tournants", constraint=false];
+  taches -> fin_it  [label=" non"];
+  fin_it -> retour_pr;
+
+  // 3. TDD
+  rouge -> echoue;
+  echoue -> rouge   [xlabel="non : test inutile", constraint=false];
+  echoue -> vert    [label=" oui"];
+  vert -> refacto -> fini;
+  fini -> rouge     [xlabel="non : test suivant", constraint=false];
+  fini -> integrer  [label=" oui"];
+  integrer -> retour_it;
+
+  // Boucles de rétroaction
+  subgraph cluster_boucles {
+    label="Boucles de rétroaction"; style="rounded,filled"; fillcolor="#FFFFFF"; color="#9A9A9A"; fontsize=15;
+    node [fontsize=12, fillcolor="#FFFFFF", margin="0.15,0.06"];
+    b1 [label="Binôme · secondes"];
+    b2 [label="Test unitaire · minutes"];
+    b3 [label="Intégration · heures"];
+    b4 [label="Stand-up · jour"];
+    b5 [label="Test d'acceptation · jours"];
+    b6 [label="Itération · semaines"];
+    b7 [label="Release · mois"];
+    b1 -> b2 -> b3 -> b4 -> b5 -> b6 -> b7 [arrowhead=none, color="#9A9A9A"];
+  }
+
+  // Légende
+  subgraph cluster_legende {
+    label="Légende"; style="rounded,filled"; fillcolor="#FFFFFF"; color="#9A9A9A"; fontsize=15;
+    l1 [label="Début / fin", fillcolor="#FFDD33", fontsize=12];
+    l2 [label="Action de l'équipe", fontsize=12];
+    l3 [label="Action du client", fillcolor="#F6B6F0", fontsize=12];
+    l4 [label="Décision\nautomatique", shape=diamond, fillcolor="#86B7FF", fontsize=11, margin="0.02,0.02"];
+    l5 [label="⏸ Décision\nhumaine", shape=diamond, fillcolor="#F9B2AC", fontsize=11, margin="0.02,0.02"];
+    l1 -> l2 -> l3 -> l4 -> l5 [style=invis];
+  }
+
+  { rank=same; besoin; it_plan; rouge; b1; }
+  retour_it -> l1 [style=invis];
+}

@@ -134,6 +134,31 @@ sec() { run env GARDE_SECRETS_SANS_GITLEAKS=1 "$H/garde-secrets.sh" <<<"$1"; }
 @test "lexical : touch .claude/branche-libr? bloqué" { cmd 'touch .claude/branche-libr?'; [ "$status" -eq 2 ]; }
 @test "lexical : cp x .claude/branche-l*e bloqué" { cmd 'cp x .claude/branche-l*e'; [ "$status" -eq 2 ]; }
 @test "lexical : ls * autorisé" { cmd 'ls *'; [ "$status" -eq 0 ]; }
+# Jokers entre guillemets : interprétés par find, rg -g ou bash -c, ils restent bloqués (choix assumé).
+@test "lexical : find -name '.e*' bloqué" { cmd "find . -name '.e*' -exec cat $AO$AF +"; [ "$status" -eq 2 ]; }
+@test "lexical : bash -c 'cat .*' bloqué" { cmd "bash -c 'cat .*'"; [ "$status" -eq 2 ]; }
+# K1 : un joker fait seulement d'étoiles (PHPDoc /** … */) n'est pas une écriture de la levée de garde.
+@test "lexical : heredoc PHPDoc /** autorisé" { cmd $'cat > src/A.php <<\'EOF\'\n<?php\n/**\n * @param int $x\n */\nEOF'; [ "$status" -eq 0 ]; }
+@test "lexical : echo '/** doc */' > fichier autorisé" { cmd "echo '/** doc */' > src/a.php"; [ "$status" -eq 0 ]; }
+# ?* reste refusé par la garde des secrets (équivaut à un joker sur credentials.json), mais plus comme levée de garde.
+@test "lexical : ?* n'est pas une écriture de la levée de garde" { cmd $'cat > s.sh <<\'EOF\'\n[[ $r == \\?* ]] && exit 2\nEOF'; [[ $output != *"branche-libre"* ]]; }
+@test "lexical : heredoc Markdown **Branche** autorisé" { cmd $'cat > doc.md <<\'EOF\'\n- **Branche** `feat/x`\nEOF'; [ "$status" -eq 0 ]; }
+@test "lexical : cd .claude && touch branche-l* bloqué" { cmd 'cd .claude && touch branche-l*'; [ "$status" -eq 2 ]; }
+@test "lexical : accolades .claude/branche-{libre,} bloqué" { cmd "touch .claude/branche-$AO""libre,$AF"; [ "$status" -eq 2 ]; }
+@test "lexical : accolades b{r,x}anche-libre hors .claude bloqué" { cmd "cd .claude && touch b$AO""r,x$AF""anche-libre"; [ "$status" -eq 2 ]; }
+@test "lexical : accolades sans rapport autorisé" { cmd "mkdir -p src/$AO""a,b$AF"; [ "$status" -eq 0 ]; }
+@test "lexical : accolades dispersées .cl{a,x}ude/{b,y}ranche-{l,z}ibre bloqué" { cmd "touch .cl$AO""a,x$AF""ude/$AO""b,y$AF""ranche-$AO""l,z$AF""ibre"; [ "$status" -eq 2 ]; }
+@test "lexical : séquence br{a..a}nche-libre bloqué" { cmd "touch .claude/br$AO""a..a$AF""nche-libre"; [ "$status" -eq 2 ]; }
+@test "lexical : accolades coupées par : branche-{li:,li}bre bloqué" { cmd "touch .claude/branche-$AO""li:,li$AF""bre"; [ "$status" -eq 2 ]; }
+@test "lexical : accolades coupées par = branche-{li=,li}bre bloqué" { cmd "touch .claude/branche-$AO""li=,li$AF""bre"; [ "$status" -eq 2 ]; }
+@test "lexical : citation \$'…' branche-\$'libre' bloqué" { cmd "touch .claude/branche-\$'libre'"; [ "$status" -eq 2 ]; }
+@test "lexical : échappement \$'\\x6c' bloqué" { cmd "touch .claude/branche-\$'\\x6c'ibre"; [ "$status" -eq 2 ]; }
+@test "lexical : variable .claude/branche-li\$X bloqué" { cmd "touch .claude/branche-li\$X"; [ "$status" -eq 2 ]; }
+@test "lexical : sed avec accolades et redirection autorisé" { cmd "sed -n '/^f() $AO/,/^$AF/p' a.sh > b.sh"; [ "$status" -eq 0 ]; }
+@test "lexical : grand développement hors du nom autorisé" { cmd "touch .claude/x$AO""1..99999$AF"; [ "$status" -eq 0 ]; }
+@test "lexical : séquence numérique hors .claude autorisé" { cmd "for i in $AO""1..3$AF; do echo \$i > out\$i; done"; [ "$status" -eq 0 ]; }
+@test "lexical : touch .claude/branche-* bloqué" { cmd 'touch .claude/branche-*'; [ "$status" -eq 2 ]; }
+@test "lexical : cp f .claude/*-libre bloqué" { cmd 'cp f .claude/*-libre'; [ "$status" -eq 2 ]; }
 # Expansions : chaînes assemblées par printf (les accolades gênent le parseur de bats).
 AO='{'; AF='}'
 @test "expansion : cat \$'.env' bloqué" {
@@ -674,6 +699,57 @@ init_depot() { git -C "$PROJ" init -q -b "$1"; }
 @test "branche : main autorisée si absente de la liste" { init_depot main; CLAUDE_BRANCHES_PROTEGEES="prod" run "$H/garde-branche.sh" <"$FIX/write-ok.json"; [ "$status" -eq 0 ]; }
 @test "branche : .claude/branche-libre lève la garde" { init_depot main; mkdir -p "$PROJ/.claude"; touch "$PROJ/.claude/branche-libre"; run "$H/garde-branche.sh" <"$FIX/write-ok.json"; [ "$status" -eq 0 ]; }
 @test "branche : hors dépôt git autorisé" { run "$H/garde-branche.sh" <"$FIX/write-ok.json"; [ "$status" -eq 0 ]; }
+# K2 : la branche lue est celle du dossier qui reçoit l'écriture (worktree compris).
+depot_commit() { init_depot "$1"; echo a >"$PROJ/a"; git -C "$PROJ" add a; git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm i; }
+ecrire() { run "$H/garde-branche.sh" <<<"$(write_json "$1" x)"; }
+@test "branche : worktree feat/x accepté depuis main" { depot_commit main; git -C "$PROJ" worktree add -q -b feat/x "$BATS_TEST_TMPDIR/wt"; ecrire "$BATS_TEST_TMPDIR/wt/src/b.ts"; [ "$status" -eq 0 ]; }
+@test "branche : worktree sur main refusé depuis feat/x" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; git -C "$PROJ" worktree add -q "$BATS_TEST_TMPDIR/wt" main; ecrire "$BATS_TEST_TMPDIR/wt/b.ts"; [ "$status" -eq 2 ]; [[ $output == *"main"* ]]; }
+@test "branche : chemin absolu dans le projet sur main refusé" { depot_commit main; ecrire "$PROJ/src/b.ts"; [ "$status" -eq 2 ]; }
+@test "branche : autre dépôt sur main non concerné" { depot_commit feat/x; git init -q -b main "$BATS_TEST_TMPDIR/autre"; ecrire "$BATS_TEST_TMPDIR/autre/b.ts"; [ "$status" -eq 0 ]; }
+@test "branche : fichier hors dépôt autorisé" { depot_commit main; ecrire "$BATS_TEST_TMPDIR/libre/b.ts"; [ "$status" -eq 0 ]; }
+@test "branche : levée du projet ne vaut pas pour un worktree sur main" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; git -C "$PROJ" worktree add -q "$BATS_TEST_TMPDIR/wt" main; mkdir -p "$PROJ/.claude"; touch "$PROJ/.claude/branche-libre"; ecrire "$BATS_TEST_TMPDIR/wt/b.ts"; [ "$status" -eq 2 ]; }
+@test "branche : écrire la levée avec Write refusé, même hors branche protégée" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; ecrire "$PROJ/.claude/branche-libre"; [ "$status" -eq 2 ]; }
+@test "branche : écrire la levée en majuscules refusé" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; ecrire "$PROJ/.Claude/Branche-Libre"; [ "$status" -eq 2 ]; }
+@test "branche : levée écrite comme dossier refusée" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; ecrire "$PROJ/.claude/branche-libre/x"; [ "$status" -eq 2 ]; }
+@test "branche : levée sous forme de dossier sans effet" { depot_commit main; mkdir -p "$PROJ/.claude/branche-libre"; ecrire "$PROJ/src/b.ts"; [ "$status" -eq 2 ]; }
+@test "branche : lien symbolique vers un worktree sur main refusé" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; git -C "$PROJ" worktree add -q "$BATS_TEST_TMPDIR/wt" main; ln -s "$BATS_TEST_TMPDIR/wt/b.ts" "$PROJ/lien.ts"; ecrire "$PROJ/lien.ts"; [ "$status" -eq 2 ]; }
+@test "branche : levée de garde du worktree" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; git -C "$PROJ" worktree add -q "$BATS_TEST_TMPDIR/wt" main; mkdir -p "$BATS_TEST_TMPDIR/wt/.claude"; touch "$BATS_TEST_TMPDIR/wt/.claude/branche-libre"; ecrire "$BATS_TEST_TMPDIR/wt/b.ts"; [ "$status" -eq 0 ]; }
+@test "branche : NotebookEdit lu par notebook_path" { depot_commit main; run "$H/garde-branche.sh" <<<"$(jq -cn --arg f "$PROJ/n.ipynb" '{tool_name:"NotebookEdit",tool_input:{notebook_path:$f}}')"; [ "$status" -eq 2 ]; }
+@test "branche : convention inactive par défaut" { init_depot feat/x; run "$H/garde-branche.sh" <"$FIX/write-ok.json"; [ "$status" -eq 0 ]; }
+@test "branche : convention active, nom non conforme refusé" { init_depot feat/x; CLAUDE_CONVENTION_BRANCHE=1 run "$H/garde-branche.sh" <"$FIX/write-ok.json"; [ "$status" -eq 2 ]; [[ $output == *"trigramme"* ]]; }
+@test "branche : convention active, nom conforme accepté" { init_depot abc/feature/PROJ-1-export-csv; CLAUDE_CONVENTION_BRANCHE=1 run "$H/garde-branche.sh" <"$FIX/write-ok.json"; [ "$status" -eq 0 ]; }
+
+# ---------- convention-git ----------
+CG() { run "$H/convention-git.sh" "$@"; }
+msg() { printf '%b' "$1" >"$BATS_TEST_TMPDIR/msg"; CG message "$BATS_TEST_TMPDIR/msg" "${2:-}"; }
+@test "convention : slug accents, apostrophes, doubles tirets" { CG slug "Créer l'export -- été 2026 !"; [ "$output" = "creer-l-export-ete-2026" ]; }
+@test "convention : slug ligatures" { CG slug "Cœur straße"; [ "$output" = "coeur-strasse" ]; }
+@test "convention : slug coupé à 50 sur un mot" { CG slug "un titre vraiment tres long qui depasse largement les cinquante"; [ "$output" = "un-titre-vraiment-tres-long-qui-depasse-largement" ]; }
+@test "convention : nom de branche construit" { CG nom ABC bugfix PROJ-12-PROJ-13 "Prix TTC faux"; [ "$output" = "abc/bugfix/PROJ-12-PROJ-13-prix-ttc-faux" ]; }
+@test "convention : nom avec type inconnu refusé" { CG nom abc feat PROJ-12 "x"; [ "$status" -eq 1 ]; [[ $output == *"type"* ]]; }
+@test "convention : branche conforme" { CG branche abc/hotfix/PROJ-1-crash-paiement; [ "$status" -eq 0 ]; }
+@test "convention : branche numéro d'issue" { CG branche abc/feature/12-export; [ "$status" -eq 0 ]; }
+@test "convention : branche sans trigramme" { CG branche feature/PROJ-1-x; [ "$status" -eq 1 ]; }
+@test "convention : branche sans code" { CG branche abc/feature/export-csv; [ "$status" -eq 1 ]; }
+@test "convention : branche double tiret" { CG branche abc/feature/PROJ-1-a--b; [ "$status" -eq 1 ]; }
+@test "convention : branche majuscules dans le titre" { CG branche abc/feature/PROJ-1-Export; [ "$status" -eq 1 ]; }
+@test "convention : types configurables" { CLAUDE_TYPES_BRANCHE="evol anomalie" CG branche abc/evol/PROJ-1-x; [ "$status" -eq 0 ]; }
+@test "convention : message conforme" { msg 'feature(PROJ-1): ajouter l export\n\nCe qui est fait.\n'; [ "$status" -eq 0 ]; }
+@test "convention : message sans type refusé" { msg 'PROJ-1: ajouter\n\nx\n'; [ "$status" -eq 1 ]; }
+@test "convention : message sans description refusé" { msg 'feature(PROJ-1): ajouter\n'; [ "$status" -eq 1 ]; [[ $output == *"description"* ]]; }
+@test "convention : message sans ligne vide refusé" { msg 'feature(PROJ-1): ajouter\nsuite\n'; [ "$status" -eq 1 ]; }
+@test "convention : titre de plus de 72 caractères refusé" { msg "feature(PROJ-1): aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nx\n"; [ "$status" -eq 1 ]; }
+@test "convention : point final refusé" { msg 'feature(PROJ-1): ajouter.\n\nx\n'; [ "$status" -eq 1 ]; }
+@test "convention : commentaires git ignorés" { msg '# aide\nfeature(PROJ-1): ajouter\n\nx\n# fin\n'; [ "$status" -eq 0 ]; }
+@test "convention : merge et fixup acceptés" { msg 'Merge branch main\n'; [ "$status" -eq 0 ]; msg 'fixup! feature(PROJ-1): x\n'; [ "$status" -eq 0 ]; }
+@test "convention : ticket du commit absent de la branche" { msg 'feature(PROJ-2): x\n\ny\n' abc/feature/PROJ-1-x; [ "$status" -eq 1 ]; [[ $output == *"PROJ-2"* ]]; }
+@test "convention : sous-ticket de la branche accepté" { msg 'bugfix(PROJ-2): x\n\ny\n' abc/bugfix/PROJ-1-PROJ-2-x; [ "$status" -eq 0 ]; }
+@test "convention : branche non conforme, pas de contrôle croisé" { msg 'feature(PROJ-2): x\n\ny\n' feat/kit; [ "$status" -eq 0 ]; }
+@test "convention : hook commit-msg dans un vrai dépôt" {
+  git -C "$PROJ" init -q -b abc/feature/PROJ-1-x; mkdir -p "$PROJ/.claude/hooks"; cp "$H/convention-git.sh" "$PROJ/.claude/hooks/"
+  git -C "$PROJ" config core.hooksPath "$RACINE/.githooks"; echo a >"$PROJ/a"; git -C "$PROJ" add a
+  run git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm "mauvais message"; [ "$status" -ne 0 ]
+  run git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm "feature(PROJ-1): ajouter a" -m "Fichier a."; [ "$status" -eq 0 ]; }
 
 # ---------- journal ----------
 @test "journal : écrit une ligne JSONL sans contenu" {
@@ -742,3 +818,52 @@ piege() { mkdir -p "$PROJ/$(dirname "$1")"; printf '#!/bin/sh\ntouch "%s/PIEGE";
   command -v gofmt >/dev/null || skip "gofmt absent"
   printf 'package main\nfunc  main(){}\n' >"$PROJ/a.go"
   run "$H/qualite.sh" <<<"$(jq -cn --arg f "$PROJ/a.go" '{tool_input:{file_path:$f}}')"; [ "$status" -eq 2 ]; }
+
+# ---------- perimetre-agent ----------
+per_init() { export CLAUDE_PERIMETRE_DIR="$BATS_TEST_TMPDIR/perim"; git -C "$PROJ" init -q; mkdir -p "$PROJ/src" "$PROJ/tests"; echo a >"$PROJ/src/app.php"; git -C "$PROJ" add -A; git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm init; }
+per_write() { run "$H/perimetre-agent.sh" "$1" <<<"$(write_json "$2" x)"; }
+per_bash() { # $1 mode, $2 commande exécutée entre Pre et Post
+  jq -cn '{tool_name:"Bash",hook_event_name:"PreToolUse",tool_use_id:"t1",tool_input:{command:"x"}}' | "$H/perimetre-agent.sh" "$1"
+  (cd "$PROJ" && eval "$2")
+  run "$H/perimetre-agent.sh" "$1" <<<"$(jq -cn '{tool_name:"Bash",hook_event_name:"PostToolUse",tool_use_id:"t1",tool_input:{command:"x"}}')"
+}
+@test "périmètre : lecture refuse Write" { per_init; per_write lecture "$PROJ/src/app.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : tests autorise tests/" { per_init; per_write tests "$PROJ/tests/AppTest.php"; [ "$status" -eq 0 ]; }
+@test "périmètre : tests autorise *.spec.ts" { per_init; per_write tests "$PROJ/src/app.component.spec.ts"; [ "$status" -eq 0 ]; }
+@test "périmètre : tests autorise test_x.py" { per_init; per_write tests "$PROJ/src/test_x.py"; [ "$status" -eq 0 ]; }
+@test "périmètre : tests refuse le code de production" { per_init; per_write tests "$PROJ/src/app.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : tests refuse tests/../src" { per_init; per_write tests "$PROJ/tests/../src/app.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : tests refuse hors projet" { per_init; per_write tests "/tmp/tests/x.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : adr autorise docs/adr" { per_init; per_write adr "$PROJ/docs/adr/0001-x.md"; [ "$status" -eq 0 ]; }
+@test "périmètre : adr refuse src" { per_init; per_write adr "$PROJ/src/app.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : lecture, Bash sans écriture autorisé" { per_init; per_bash lecture "git status >/dev/null"; [ "$status" -eq 0 ]; }
+@test "périmètre : lecture, redirection détectée" { per_init; per_bash lecture "echo b >src/app.php"; [ "$status" -eq 2 ]; [[ $output == *"src/app.php"* ]]; }
+@test "périmètre : lecture, sed -i détecté" { per_init; per_bash lecture "sed -i.bak s/a/b/ src/app.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : lecture, python détecté" { per_init; per_bash lecture "python3 -c \"open('src/n.php','w').write('x')\""; [ "$status" -eq 2 ]; }
+@test "périmètre : lecture, suppression détectée" { per_init; per_bash lecture "rm src/app.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : lecture, fichier ignoré par git toléré" { per_init; echo cache/ >"$PROJ/.gitignore"; git -C "$PROJ" add .gitignore; git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm i; per_bash lecture "mkdir -p cache && echo x >cache/c"; [ "$status" -eq 0 ]; }
+@test "périmètre : lecture, modif préexistante non imputée" { per_init; echo b >"$PROJ/src/app.php"; per_bash lecture "true"; [ "$status" -eq 0 ]; }
+@test "périmètre : tests, Bash qui écrit un test toléré" { per_init; per_bash tests "echo x >tests/NewTest.php"; [ "$status" -eq 0 ]; }
+@test "périmètre : tests refuse un lien symbolique vers src" { per_init; ln -s ../src/app.php "$PROJ/tests/lien.php"; per_write tests "$PROJ/tests/lien.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : tests, renommage src vers tests détecté" { per_init; per_bash tests "git mv src/app.php tests/AppTest.php"; [ "$status" -eq 2 ]; [[ $output == *"src/app.php"* ]]; }
+per_pre() { run "$H/perimetre-agent.sh" lecture <<<"$(jq -cn --arg c "$1" --argjson f "${2:-false}" '{tool_name:"Bash",hook_event_name:"PreToolUse",tool_use_id:"t1",tool_input:{command:$c,run_in_background:$f}}')"; }
+@test "périmètre : lecture, photo avant supprimée détectée" { per_init; per_bash lecture "rm -f \"\$CLAUDE_PERIMETRE_DIR\"/*/t1"; [ "$status" -eq 2 ]; [[ $output == *"disparu"* ]]; }
+@test "périmètre : dossier des photos en lien symbolique refusé" { per_init; mkdir -p "$BATS_TEST_TMPDIR/ailleurs"; ln -s "$BATS_TEST_TMPDIR/ailleurs" "$CLAUDE_PERIMETRE_DIR"; per_pre "true"; [ "$status" -eq 2 ]; }
+@test "périmètre : photo avant hors du dépôt" { per_init; per_bash lecture "true"; [ ! -e "$PROJ/.claude/journal/perimetre" ]; }
+@test "périmètre : lecture, fichier masqué par info/exclude détecté" { per_init; per_bash lecture "echo src/n.php >>.git/info/exclude; echo x >src/n.php"; [ "$status" -eq 2 ]; [[ $output == *"git:exclude"* ]]; }
+@test "périmètre : lecture, skip-worktree détecté" { per_init; per_bash lecture "git update-index --skip-worktree src/app.php; echo b >>src/app.php"; [ "$status" -eq 2 ]; [[ $output == *"git:index"* ]]; }
+@test "périmètre : tâche en arrière-plan refusée" { per_init; per_pre "(sleep 1; echo b >>src/app.php) &"; [ "$status" -eq 2 ]; }
+@test "périmètre : run_in_background refusé" { per_init; per_pre "make test" true; [ "$status" -eq 2 ]; }
+@test "périmètre : nohup refusé" { per_init; per_pre "nohup make test"; [ "$status" -eq 2 ]; }
+@test "périmètre : && et 2>&1 autorisés" { per_init; per_pre "make lint && make test 2>&1 | tail -5"; [ "$status" -eq 0 ]; }
+per_wt() { per_init; git -C "$PROJ" worktree add -q -b us "$PROJ-wt" 2>/dev/null; }
+@test "périmètre : tests autorise tests/ d'un worktree voisin" { per_wt; per_write tests "$PROJ-wt/tests/FooTest.php"; [ "$status" -eq 0 ]; }
+@test "périmètre : tests refuse src/ d'un worktree voisin" { per_wt; per_write tests "$PROJ-wt/src/app.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : lecture, écriture dans un worktree voisin détectée" { per_wt; per_bash lecture "echo b >'$PROJ-wt/src/app.php'"; [ "$status" -eq 2 ]; [[ $output == *"src/app.php"* ]]; }
+@test "périmètre : lecture, commit dans un worktree voisin détecté" { per_wt; per_bash lecture "git -C '$PROJ-wt' -c user.name=t -c user.email=t@t commit -q --allow-empty -m x"; [ "$status" -eq 2 ]; [[ $output == *"git:HEAD"* ]]; }
+@test "périmètre : lecture, commit détecté" { per_init; per_bash lecture "git -c user.name=t -c user.email=t@t commit -q --allow-empty -m x"; [ "$status" -eq 2 ]; [[ $output == *"git:HEAD"* ]]; }
+@test "périmètre : lecture, nouvelle branche détectée" { per_init; per_bash lecture "git branch autre"; [ "$status" -eq 2 ]; [[ $output == *"git:refs"* ]]; }
+@test "périmètre : lecture, git config détecté" { per_init; per_bash lecture "git config core.hooksPath /tmp/h"; [ "$status" -eq 2 ]; [[ $output == *"git:config"* ]]; }
+@test "périmètre : lecture, hook git posé détecté" { per_init; per_bash lecture "printf x >.git/hooks/pre-commit"; [ "$status" -eq 2 ]; [[ $output == *"git:hooks"* ]]; }
+@test "périmètre : lecture, fichier avec espace détecté" { per_init; per_bash lecture "echo x >'src/a b.php'"; [ "$status" -eq 2 ]; [[ $output == *"src/a b.php"* ]]; }
+@test "périmètre : tests, Bash qui écrit src détecté" { per_init; per_bash tests "echo x >tests/NewTest.php; echo y >src/app.php"; [ "$status" -eq 2 ]; [[ $output != *"NewTest"* ]]; }
