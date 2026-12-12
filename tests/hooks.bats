@@ -139,6 +139,11 @@ sec() { run env GARDE_SECRETS_SANS_GITLEAKS=1 "$H/garde-secrets.sh" <<<"$1"; }
 @test "lexical : echo '/** doc */' > fichier autorisé" { cmd "echo '/** doc */' > src/a.php"; [ "$status" -eq 0 ]; }
 # ?* reste refusé par la garde des secrets (équivaut à un joker sur credentials.json), mais plus comme levée de garde.
 @test "lexical : ?* n'est pas une écriture de la levée de garde" { cmd $'cat > s.sh <<\'EOF\'\n[[ $r == \\?* ]] && exit 2\nEOF'; [[ $output != *"branche-libre"* ]]; }
+@test "lexical : heredoc Markdown **Branche** autorisé" { cmd $'cat > doc.md <<\'EOF\'\n- **Branche** `feat/x`\nEOF'; [ "$status" -eq 0 ]; }
+@test "lexical : cd .claude && touch branche-l* bloqué" { cmd 'cd .claude && touch branche-l*'; [ "$status" -eq 2 ]; }
+@test "lexical : accolades .claude/branche-{libre,} bloqué" { cmd "touch .claude/branche-$AO""libre,$AF"; [ "$status" -eq 2 ]; }
+@test "lexical : accolades b{r,x}anche-libre hors .claude bloqué" { cmd "cd .claude && touch b$AO""r,x$AF""anche-libre"; [ "$status" -eq 2 ]; }
+@test "lexical : accolades sans rapport autorisé" { cmd "mkdir -p src/$AO""a,b$AF"; [ "$status" -eq 0 ]; }
 @test "lexical : touch .claude/branche-* bloqué" { cmd 'touch .claude/branche-*'; [ "$status" -eq 2 ]; }
 @test "lexical : cp f .claude/*-libre bloqué" { cmd 'cp f .claude/*-libre'; [ "$status" -eq 2 ]; }
 # Expansions : chaînes assemblées par printf (les accolades gênent le parseur de bats).

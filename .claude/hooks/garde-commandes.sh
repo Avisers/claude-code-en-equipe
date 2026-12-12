@@ -182,20 +182,28 @@ joker_sensible() {
   return 1
 }
 
-# La levée de garde-branche appartient à l'humain (nom littéral ou joker qui s'y étend).
+# La levée de garde-branche appartient à l'humain : nom littéral, accolades ou joker qui s'y étendent.
+# Accolades (branche-{libre,}, b{r,}anche-libre) : elles fabriquent le nom, donc le fichier ; un mot qui en
+# contient dans .claude/, ou dont les lettres contiennent « branche » ou « libre », compte comme le nom.
+# Joker : sans correspondance, il reste littéral et ne crée pas le fichier. Seuls comptent ceux qui visent
+# .claude/ ou commencent comme le nom, pour ne pas bloquer le texte d'un heredoc (**gras** Markdown,
+# /** PHPDoc */, [[ $x == ?* ]]).
 libre=0
 grep -Eiq 'branche-libre' <<<"$nu" && libre=1
 if [ $libre -eq 0 ]; then
   while read -r t; do
-    case "$t" in *[?*[]*) ;; *) continue ;; esac
     b=${t##*/}
-    # Un joker sans aucun caractère littéral (*, ** d'un commentaire /** … */, ?* d'un test
-    # [[ $x == \?* ]]) ne s'étend qu'en fichiers existants : il ne crée pas la levée de garde,
-    # et il bloquait tout heredoc de PHPDoc ou de script bash.
+    if [[ $t =~ \{[^{}]*(,|\.\.)[^{}]*\} ]]; then
+      l=$(tr -d '{},.' <<<"$t")
+      [[ $t == *.claude/* || $l == *branche* || $l == *libre* ]] && libre=1
+      continue
+    fi
+    case "$t" in *[?*[]*) ;; *) continue ;; esac
     [[ $b =~ ^[*?]+$ ]] && continue
+    [[ $t == *.claude/* || $b == [b?[]* ]] || continue
     # shellcheck disable=SC2053
     [[ branche-libre == $b ]] && libre=1
-  done < <(tr " \t=:(),;|&<>{}\`" '\n' <<<"$nu")
+  done < <(tr " \t=:();|&<>\`" '\n' <<<"$nu")
 fi
 if [ $libre -eq 1 ]; then
   if grep -Eiq '>|(^|[^a-z])(touch|cp|mv|tee|ln|install|rsync|dd|mkdir|truncate|sed|python[0-9.]*|perl|ruby|node)([^a-z]|$)' <<<"$nu"; then
