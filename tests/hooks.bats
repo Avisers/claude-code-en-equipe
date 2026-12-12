@@ -843,6 +843,14 @@ per_bash() { # $1 mode, $2 commande exécutée entre Pre et Post
 @test "périmètre : tests, Bash qui écrit un test toléré" { per_init; per_bash tests "echo x >tests/NewTest.php"; [ "$status" -eq 0 ]; }
 @test "périmètre : tests refuse un lien symbolique vers src" { per_init; ln -s ../src/app.php "$PROJ/tests/lien.php"; per_write tests "$PROJ/tests/lien.php"; [ "$status" -eq 2 ]; }
 @test "périmètre : tests, renommage src vers tests détecté" { per_init; per_bash tests "git mv src/app.php tests/AppTest.php"; [ "$status" -eq 2 ]; [[ $output == *"src/app.php"* ]]; }
+per_pre() { run "$H/perimetre-agent.sh" lecture <<<"$(jq -cn --arg c "$1" --argjson f "${2:-false}" '{tool_name:"Bash",hook_event_name:"PreToolUse",tool_use_id:"t1",tool_input:{command:$c,run_in_background:$f}}')"; }
+@test "périmètre : lecture, photo avant supprimée détectée" { per_init; per_bash lecture "echo b >>src/app.php; rm -f .claude/journal/perimetre/*"; [ "$status" -eq 2 ]; }
+@test "périmètre : lecture, fichier masqué par info/exclude détecté" { per_init; per_bash lecture "echo src/n.php >>.git/info/exclude; echo x >src/n.php"; [ "$status" -eq 2 ]; [[ $output == *"git:exclude"* ]]; }
+@test "périmètre : lecture, skip-worktree détecté" { per_init; per_bash lecture "git update-index --skip-worktree src/app.php; echo b >>src/app.php"; [ "$status" -eq 2 ]; [[ $output == *"git:index"* ]]; }
+@test "périmètre : tâche en arrière-plan refusée" { per_init; per_pre "(sleep 1; echo b >>src/app.php) &"; [ "$status" -eq 2 ]; }
+@test "périmètre : run_in_background refusé" { per_init; per_pre "make test" true; [ "$status" -eq 2 ]; }
+@test "périmètre : nohup refusé" { per_init; per_pre "nohup make test"; [ "$status" -eq 2 ]; }
+@test "périmètre : && et 2>&1 autorisés" { per_init; per_pre "make lint && make test 2>&1 | tail -5"; [ "$status" -eq 0 ]; }
 per_wt() { per_init; git -C "$PROJ" worktree add -q -b us "$PROJ-wt" 2>/dev/null; }
 @test "périmètre : tests autorise tests/ d'un worktree voisin" { per_wt; per_write tests "$PROJ-wt/tests/FooTest.php"; [ "$status" -eq 0 ]; }
 @test "périmètre : tests refuse src/ d'un worktree voisin" { per_wt; per_write tests "$PROJ-wt/src/app.php"; [ "$status" -eq 2 ]; }

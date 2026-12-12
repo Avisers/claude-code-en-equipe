@@ -10,6 +10,8 @@
 # L'état comparé inclut HEAD, les refs (branches, tags, stash), .git/config et .git/hooks : un commit,
 # un changement de branche ou un hook git posé par Bash est signalé comme une écriture. Les worktrees du dépôt
 # (mode « worktree » d'une US) sont contrôlés comme le projet : chemins relatifs à leur racine.
+# Sont aussi comparés l'index (skip-worktree, assume-unchanged) et les exclusions hors .gitignore suivi ;
+# une tâche en arrière-plan est refusée et une photo « avant » disparue fait échouer le contrôle.
 # Limite : le PostToolUse détecte après coup, il n'annule pas l'écriture ; la frontière forte reste
 # le bac à sable ou un worktree jetable. Les fichiers ignorés par git (caches, build) ne comptent pas.
 set -euo pipefail
@@ -17,8 +19,9 @@ export LC_ALL=C
 mode=${1:-lecture}
 # Un seul jq pour tous les champs, séparés par NUL (un chemin peut contenir une tabulation).
 { IFS= read -r -d '' cwd; IFS= read -r -d '' outil; IFS= read -r -d '' evt; IFS= read -r -d '' id
-  IFS= read -r -d '' f; } < <(jq -j '[.cwd, .tool_name, .hook_event_name, (.tool_use_id // "sans-id"),
-  (.tool_input.file_path // .tool_input.notebook_path)] | map(((. // "") | tostring) + "\u0000") | add')
+  IFS= read -r -d '' f; IFS= read -r -d '' cmd; IFS= read -r -d '' fond; } < <(jq -j '[.cwd, .tool_name,
+  .hook_event_name, (.tool_use_id // "sans-id"), (.tool_input.file_path // .tool_input.notebook_path),
+  .tool_input.command, .tool_input.run_in_background] | map(((. // "") | tostring) + "\u0000") | add')
 projet=${CLAUDE_PROJECT_DIR:-$cwd}
 [ -n "$projet" ] || exit 0
 id=${id//[^A-Za-z0-9_-]/_}
@@ -75,7 +78,13 @@ etat() { # une ligne par fichier modifié ou non suivi, plus l'état git : <chem
         printf '%s\t%s\t%s\n' "$c" "$r" "$h"
       done
       printf 'git:HEAD\t%s\t%s\n' "$r" "$(git -C "$r" rev-parse -q --verify HEAD 2>/dev/null || echo aucun)"
+      # Fichiers que git status ne montre plus : skip-worktree (S) ou assume-unchanged (minuscule).
+      printf 'git:index\t%s\t%s\n' "$r" "$(git -C "$r" ls-files -v 2>/dev/null | grep -E '^([a-z]|S) ' | git hash-object --stdin)"
     done < <(racines)
+    # Exclusions hors .gitignore suivi : info/exclude, core.excludesFile, ignore global.
+    printf 'git:exclude\t%s\n' "$( { cat "$(g rev-parse --path-format=absolute --git-path info/exclude)"
+      x=$(g config --path core.excludesFile) && cat "$x"
+      cat "${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore"; } 2>/dev/null | git hash-object --stdin)"
     printf 'git:refs\t%s\n' "$(g for-each-ref --format='%(refname) %(objectname)' | git hash-object --stdin)"
     printf 'git:config\t%s\n' "$(git hash-object -- "$(g rev-parse --path-format=absolute --git-path config)" 2>/dev/null || echo aucun)"
     hooks=$(g rev-parse --path-format=absolute --git-path hooks || true)
@@ -100,10 +109,19 @@ case "$outil" in
     git -C "$projet" rev-parse --git-dir >/dev/null 2>&1 || exit 0
     mkdir -p "$dossier"
     if [ "$evt" = "PreToolUse" ]; then
+      # Une écriture lancée en arrière-plan arriverait après le contrôle du PostToolUse.
+      if [ "$fond" = true ] || grep -Eq '(^|[^&>])&($|[^&>])|(^|[^[:alnum:]_])(nohup|disown|setsid)([^[:alnum:]_]|$)' <<<"$cmd"; then
+        echo "Commande refusée : pas de tâche en arrière-plan pour cet agent (mode $mode), son effet échapperait au contrôle. Lancez-la au premier plan." >&2
+        exit 2
+      fi
       etat >"$dossier/$id"
       exit 0
     fi
-    [ -f "$dossier/$id" ] || exit 0
+    # Photo « avant » absente : supprimée par la commande, ou jamais prise. On échoue fermé.
+    if [ ! -f "$dossier/$id" ]; then
+      echo "Périmètre invérifiable (mode $mode) : l'état d'avant la commande a disparu. Arrête, et signale-le dans ton compte rendu." >&2
+      exit 2
+    fi
     avant="$dossier/$id"
     apres=$(etat)
     rm -f "$avant.apres"; printf '%s\n' "$apres" | sed '/^$/d' >"$avant.apres"
