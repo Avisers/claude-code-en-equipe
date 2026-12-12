@@ -3,7 +3,7 @@ name: filet
 description: Étape 3.1 du workflow d'une US — poser le filet de non-régression sur les zones à figer du plan, avant toute ligne de code de l'US - tests de caractérisation du comportement actuel, verts, prouvés par mutation, commités seuls.
 argument-hint: "<PROJ-123 | #12> (vide : clé tirée du nom de branche)"
 disable-model-invocation: true
-allowed-tools: Read, Grep, Glob, Edit, Write, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(mkdir -p .claude/mutation), Bash(cp:*), Bash(cmp:*)
+allowed-tools: Read, Grep, Glob, Edit, Write, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(mkdir -p .mutation), Bash(git check-ignore:*), Bash(cp:*), Bash(cmp:*)
 ---
 Arguments : $ARGUMENTS
 

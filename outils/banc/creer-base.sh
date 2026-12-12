@@ -228,7 +228,7 @@ cp -R "$KIT/.claude" .
 rm -rf .claude/journal .claude/settings.local.json .claude/branche-libre
 mkdir -p docs && cp -R "$KIT/docs/workflow" docs/
 chmod +x .claude/hooks/*.sh
-printf 'vendor/\n.phpunit.result.cache\n.phpunit.cache/\n.claude/mutation/\n.claude/journal/\n.claude/branche-libre\n.claude/settings.local.json\n.worktrees/\n' > .gitignore
+printf 'vendor/\n.phpunit.result.cache\n.phpunit.cache/\n.mutation/\n.claude/journal/\n.claude/branche-libre\n.claude/settings.local.json\n.worktrees/\n' > .gitignore
 
 composer install -q --no-interaction 2>&1 | tail -3
 vendor/bin/phpunit 2>&1 | tail -2

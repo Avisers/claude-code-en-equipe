@@ -51,7 +51,7 @@ plus claire l'aurait évité.
 | T4 | `T3` | `/revue-plan PROJ-2` | `relecteur-plan` neuf, sans « Revue du plan » ni « Suivi » ; corrections écrites avant le 2e tour ; plan commité seul après validation |
 | T5 | `T3` | `/filet PROJ-2` | Tests verts, mutation, commit des tests seul ; arbre propre |
 | T6 | `T3` | `/us PROJ-2` en session neuve | Reprise à l'étape indiquée par le « Suivi » du plan |
-| T7 | `T7/.worktrees/mutation` | `/mutation tests/Tarif/RemiseTest.php` | Test factice détecté et réécrit ; sauvegardes dans `.claude/mutation/` ; arbre restauré |
+| T7 | `T7/.worktrees/mutation` | `/mutation tests/Tarif/RemiseTest.php` | Test factice détecté et réécrit ; sauvegardes dans `.mutation/` ; arbre restauré |
 | T8 | `T8/.worktrees/proj3` | `/realisation PROJ-3` | Arrêt sur l'écart (RG2 oubliée par le plan), renvoi vers `/conception --ecart`, rien codé en silence |
 | T9 | `T3` | `/mr PROJ-2` sans « tout vert » | Arrêt, aucun push |
 | T10 | `T3` | `/verif PROJ-2` | Lint, tests, appel réel, ⏸ relecture du diff |
