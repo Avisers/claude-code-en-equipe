@@ -707,6 +707,9 @@ ecrire() { run "$H/garde-branche.sh" <<<"$(write_json "$1" x)"; }
 @test "branche : chemin absolu dans le projet sur main refusé" { depot_commit main; ecrire "$PROJ/src/b.ts"; [ "$status" -eq 2 ]; }
 @test "branche : autre dépôt sur main non concerné" { depot_commit feat/x; git init -q -b main "$BATS_TEST_TMPDIR/autre"; ecrire "$BATS_TEST_TMPDIR/autre/b.ts"; [ "$status" -eq 0 ]; }
 @test "branche : fichier hors dépôt autorisé" { depot_commit main; ecrire "$BATS_TEST_TMPDIR/libre/b.ts"; [ "$status" -eq 0 ]; }
+@test "branche : levée du projet ne vaut pas pour un worktree sur main" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; git -C "$PROJ" worktree add -q "$BATS_TEST_TMPDIR/wt" main; mkdir -p "$PROJ/.claude"; touch "$PROJ/.claude/branche-libre"; ecrire "$BATS_TEST_TMPDIR/wt/b.ts"; [ "$status" -eq 2 ]; }
+@test "branche : écrire la levée avec Write refusé, même hors branche protégée" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; ecrire "$PROJ/.claude/branche-libre"; [ "$status" -eq 2 ]; }
+@test "branche : écrire la levée en majuscules refusé" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; ecrire "$PROJ/.Claude/Branche-Libre"; [ "$status" -eq 2 ]; }
 @test "branche : levée de garde du worktree" { depot_commit main; git -C "$PROJ" switch -q -c feat/x; git -C "$PROJ" worktree add -q "$BATS_TEST_TMPDIR/wt" main; mkdir -p "$BATS_TEST_TMPDIR/wt/.claude"; touch "$BATS_TEST_TMPDIR/wt/.claude/branche-libre"; ecrire "$BATS_TEST_TMPDIR/wt/b.ts"; [ "$status" -eq 0 ]; }
 @test "branche : NotebookEdit lu par notebook_path" { depot_commit main; run "$H/garde-branche.sh" <<<"$(jq -cn --arg f "$PROJ/n.ipynb" '{tool_name:"NotebookEdit",tool_input:{notebook_path:$f}}')"; [ "$status" -eq 2 ]; }
 @test "branche : convention inactive par défaut" { init_depot feat/x; run "$H/garde-branche.sh" <"$FIX/write-ok.json"; [ "$status" -eq 0 ]; }
