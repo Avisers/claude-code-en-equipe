@@ -24,8 +24,9 @@ lire le plan sans ses rubriques « Revue du plan » et « Suivi ».
 - Corrige le plan pour les points retenus ; note chaque point et sa décision dans la rubrique **Revue du plan**.
 - Le plan corrigé est relu : second tour avec un `relecteur-plan` **neuf**, sauf si aucun point n'a été retenu.
   **Corrige d'abord, relance ensuite** : toutes les corrections retenues sont écrites dans le fichier avant le
-  second tour ; vérifie-le (`git diff -- docs/us/<CLE>/plan.md` montre chaque correction) avant de lancer l'agent,
-  qui ne relit que le fichier. Pas de commit entre les deux tours : le plan est commité une fois validé.
+  second tour ; relis le plan et vérifie que chaque point retenu y figure avant de lancer l'agent, qui ne relit que
+  le fichier (le plan n'est pas encore suivi par git : `git diff` ne montre rien). Pas de commit entre les deux
+  tours : le plan est commité une fois validé.
 - Après 2 tours, s'il reste un désaccord : ⏸ le dev tranche, avec l'état des lieux (points restants, positions).
 - Une question métier qui surgit part au PO (rubrique « Questions ouvertes »), jamais tranchée ici.
 
