@@ -32,7 +32,7 @@ versionnement [SemVer](https://semver.org/lang/fr/).
 
 Défauts relevés par un banc d'essai du workflow (14 scénarios sur un projet Symfony jetable) :
 
-- `garde-commandes.sh` : un heredoc contenant `/**` (PHPDoc), `**gras**` Markdown ou `?*` n'est plus pris pour une levée de la garde de branche ; les accolades (`branche-{libre,}`), qui la contournaient, sont désormais bloquées.
+- `garde-commandes.sh` : un heredoc contenant `/**` (PHPDoc), `**gras**` Markdown ou `?*` n'est plus pris pour une levée de la garde de branche ; les accolades (`branche-{libre,}`, `.cl{a,x}ude/{b,y}ranche-libre`), qui la contournaient, sont développées comme le ferait le shell, sans rien exécuter, et bloquées si elles produisent le nom.
 - `garde-branche.sh` : la branche lue est celle du dossier qui reçoit l'écriture ; un worktree de travail est accepté quand le projet est sur `main`, un worktree sur `main` est refusé.
 - `perimetre-agent.sh` : renommage, lien symbolique et changement d'état git (commit, branche, config, hooks) détectés.
 - `/mutation` : sauvegarde dans `.mutation/` (racine du projet, ignoré par git) au lieu de `mktemp`, qui demandait une autorisation à chaque mutation.

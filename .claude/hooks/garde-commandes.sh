@@ -183,26 +183,55 @@ joker_sensible() {
 }
 
 # La levée de garde-branche appartient à l'humain : nom littéral, accolades ou joker qui s'y étendent.
-# Accolades (branche-{libre,}, b{r,}anche-libre) : elles fabriquent le nom, donc le fichier ; un mot qui en
-# contient dans .claude/, ou dont les lettres contiennent « branche » ou « libre », compte comme le nom.
+# Accolades (branche-{libre,}, .cl{a,x}ude/{b,y}ranche-libre) : elles fabriquent le nom, donc le fichier.
+# Le mot est développé comme le ferait le shell, sans rien exécuter ; un mot qu'on ne sait pas développer
+# sans risque (caractère spécial, développement trop grand) compte comme le nom.
 # Joker : sans correspondance, il reste littéral et ne crée pas le fichier. Seuls comptent ceux qui visent
 # .claude/ ou commencent comme le nom, pour ne pas bloquer le texte d'un heredoc (**gras** Markdown,
 # /** PHPDoc */, [[ $x == ?* ]]).
+vise_libre() {
+  local t=$1 b=${1##*/}
+  [[ $t == *branche-libre* ]] && return 0
+  case "$t" in *[?*[]*) ;; *) return 1 ;; esac
+  [[ $b =~ ^[*?]+$ ]] && return 1
+  [[ $t == *.claude/* || $b == [b?[]* ]] || return 1
+  # shellcheck disable=SC2053
+  [[ branche-libre == $b ]]
+}
+# Remplit mots avec le développement des accolades de $1 ; échoue si ce n'est pas faisable sans risque.
+developper() {
+  local t=${1//[\"\']/} r g c n=1
+  [[ $t =~ ^[][A-Za-z0-9._/{},*?~+@%-]+$ ]] || return 1
+  r=$t
+  while [[ $r =~ \{([^{}]*)\} ]]; do
+    g=${BASH_REMATCH[1]}
+    if [[ $g == *..* ]]; then
+      if [[ $g =~ ^(-?[0-9]{1,4})\.\.(-?[0-9]{1,4})(\.\.-?[0-9]{1,4})?$ ]]; then
+        c=$(( BASH_REMATCH[1] - BASH_REMATCH[2] )); n=$(( n * (${c#-} + 1) ))
+      elif [[ $g =~ ^[A-Za-z]\.\.[A-Za-z]$ ]]; then n=$(( n * 58 ))
+      else return 1
+      fi
+    else
+      c=${g//[^,]/}; n=$(( n * (${#c} + 1) ))
+    fi
+    (( n > 4096 )) && return 1
+    r=${r/"${BASH_REMATCH[0]}"/x}
+  done
+  set -f
+  eval "mots=( $t )"
+  set +f
+}
 libre=0
 grep -Eiq 'branche-libre' <<<"$nu" && libre=1
-if [ $libre -eq 0 ]; then
+if [ $libre -eq 0 ] && [[ $nu == *[\{?*[]* ]]; then
   while read -r t; do
-    b=${t##*/}
+    mots=("$t")
     if [[ $t =~ \{[^{}]*(,|\.\.)[^{}]*\} ]]; then
-      l=$(tr -d '{},.' <<<"$t")
-      [[ $t == *.claude/* || $l == *branche* || $l == *libre* ]] && libre=1
-      continue
+      developper "$t" || { libre=1; break; }
     fi
-    case "$t" in *[?*[]*) ;; *) continue ;; esac
-    [[ $b =~ ^[*?]+$ ]] && continue
-    [[ $t == *.claude/* || $b == [b?[]* ]] || continue
-    # shellcheck disable=SC2053
-    [[ branche-libre == $b ]] && libre=1
+    for m in "${mots[@]}"; do
+      vise_libre "$m" && { libre=1; break 2; }
+    done
   done < <(tr " \t=:();|&<>\`" '\n' <<<"$nu")
 fi
 if [ $libre -eq 1 ]; then
