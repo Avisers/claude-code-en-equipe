@@ -149,7 +149,13 @@ sec() { run env GARDE_SECRETS_SANS_GITLEAKS=1 "$H/garde-secrets.sh" <<<"$1"; }
 @test "lexical : accolades sans rapport autorisé" { cmd "mkdir -p src/$AO""a,b$AF"; [ "$status" -eq 0 ]; }
 @test "lexical : accolades dispersées .cl{a,x}ude/{b,y}ranche-{l,z}ibre bloqué" { cmd "touch .cl$AO""a,x$AF""ude/$AO""b,y$AF""ranche-$AO""l,z$AF""ibre"; [ "$status" -eq 2 ]; }
 @test "lexical : séquence br{a..a}nche-libre bloqué" { cmd "touch .claude/br$AO""a..a$AF""nche-libre"; [ "$status" -eq 2 ]; }
-@test "lexical : accolades non développables dans .claude bloqué" { cmd "touch .claude/x$AO""1..99999$AF"; [ "$status" -eq 2 ]; }
+@test "lexical : accolades coupées par : branche-{li:,li}bre bloqué" { cmd "touch .claude/branche-$AO""li:,li$AF""bre"; [ "$status" -eq 2 ]; }
+@test "lexical : accolades coupées par = branche-{li=,li}bre bloqué" { cmd "touch .claude/branche-$AO""li=,li$AF""bre"; [ "$status" -eq 2 ]; }
+@test "lexical : citation \$'…' branche-\$'libre' bloqué" { cmd "touch .claude/branche-\$'libre'"; [ "$status" -eq 2 ]; }
+@test "lexical : échappement \$'\\x6c' bloqué" { cmd "touch .claude/branche-\$'\\x6c'ibre"; [ "$status" -eq 2 ]; }
+@test "lexical : variable .claude/branche-li\$X bloqué" { cmd "touch .claude/branche-li\$X"; [ "$status" -eq 2 ]; }
+@test "lexical : sed avec accolades et redirection autorisé" { cmd "sed -n '/^f() $AO/,/^$AF/p' a.sh > b.sh"; [ "$status" -eq 0 ]; }
+@test "lexical : grand développement hors du nom autorisé" { cmd "touch .claude/x$AO""1..99999$AF"; [ "$status" -eq 0 ]; }
 @test "lexical : séquence numérique hors .claude autorisé" { cmd "for i in $AO""1..3$AF; do echo \$i > out\$i; done"; [ "$status" -eq 0 ]; }
 @test "lexical : touch .claude/branche-* bloqué" { cmd 'touch .claude/branche-*'; [ "$status" -eq 2 ]; }
 @test "lexical : cp f .claude/*-libre bloqué" { cmd 'cp f .claude/*-libre'; [ "$status" -eq 2 ]; }

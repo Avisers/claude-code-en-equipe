@@ -183,12 +183,24 @@ joker_sensible() {
 }
 
 # La levée de garde-branche appartient à l'humain : nom littéral, accolades ou joker qui s'y étendent.
-# Accolades (branche-{libre,}, .cl{a,x}ude/{b,y}ranche-libre) : elles fabriquent le nom, donc le fichier.
-# Le mot est développé comme le ferait le shell, sans rien exécuter ; un mot qu'on ne sait pas développer
-# sans risque (caractère spécial, développement trop grand) compte comme le nom.
+# Contrôlé seulement si la commande peut écrire. Chaque mot (découpé aux seuls métacaractères du shell) est
+# d'abord normalisé : guillemets et \ retirés, échappement de $'…' et variable remplacés par un joker.
+# Accolades (branche-{libre,}, .cl{a,x}ude/{b,y}ranche-libre, branche-{li:,li}bre) : elles fabriquent le nom,
+# donc le fichier. Le mot est développé comme le ferait le shell, sans rien exécuter, dans un budget borné ;
+# au-delà, ou avec un caractère spécial, chaque groupe d'accolades devient un joker.
 # Joker : sans correspondance, il reste littéral et ne crée pas le fichier. Seuls comptent ceux qui visent
 # .claude/ ou commencent comme le nom, pour ne pas bloquer le texte d'un heredoc (**gras** Markdown,
 # /** PHPDoc */, [[ $x == ?* ]]).
+mot_shell() { # $1 → t (sans sous-shell : appelée pour chaque mot d'une commande qui écrit)
+  t=$1
+  if [[ $t == *\$\'* ]]; then
+    t=$(sed -E 's/\\(x[0-9a-fA-F]{1,2}|u[0-9a-fA-F]{1,4}|[0-7]{1,3}|.)/?/g' <<<"$t")
+  fi
+  [[ $t == *[\$\"\'\\]* ]] || return 0
+  t=${t//\$\'/}; t=${t//\$\"/}; t=${t//[\"\'\\]/}
+  while [[ $t =~ \$\{[^{}]*\} ]]; do t=${t/"${BASH_REMATCH[0]}"/*}; done
+  while [[ $t =~ \$[A-Za-z0-9_@*#?!-]+ ]]; do t=${t/"${BASH_REMATCH[0]}"/*}; done
+}
 vise_libre() {
   local t=$1 b=${1##*/}
   [[ $t == *branche-libre* ]] && return 0
@@ -198,10 +210,14 @@ vise_libre() {
   # shellcheck disable=SC2053
   [[ branche-libre == $b ]]
 }
-# Remplit mots avec le développement des accolades de $1 ; échoue si ce n'est pas faisable sans risque.
+# Remplit mots avec le développement des accolades de $1 (mot normalisé) ; sinon, chaque groupe devient
+# un joker. Le budget (mots produits) vaut pour toute la commande.
+budget=4096
 developper() {
-  local t=${1//[\"\']/} r g c n=1
-  [[ $t =~ ^[][A-Za-z0-9._/{},*?~+@%-]+$ ]] || return 1
+  local t=$1 a=$1 r g c n=1
+  while [[ $a =~ \{[^{}]*\} ]]; do a=${a/"${BASH_REMATCH[0]}"/*}; done
+  mots=("$a")
+  [[ $t =~ ^[][A-Za-z0-9._/{},*?~+@%=:-]+$ ]] || return 0
   r=$t
   while [[ $r =~ \{([^{}]*)\} ]]; do
     g=${BASH_REMATCH[1]}
@@ -209,35 +225,37 @@ developper() {
       if [[ $g =~ ^(-?[0-9]{1,4})\.\.(-?[0-9]{1,4})(\.\.-?[0-9]{1,4})?$ ]]; then
         c=$(( BASH_REMATCH[1] - BASH_REMATCH[2] )); n=$(( n * (${c#-} + 1) ))
       elif [[ $g =~ ^[A-Za-z]\.\.[A-Za-z]$ ]]; then n=$(( n * 58 ))
-      else return 1
+      else return 0
       fi
     else
       c=${g//[^,]/}; n=$(( n * (${#c} + 1) ))
     fi
-    (( n > 4096 )) && return 1
+    (( n > budget )) && return 0
     r=${r/"${BASH_REMATCH[0]}"/x}
   done
+  budget=$(( budget - n ))
+  # Caractères sûrs uniquement ($, `, (, ;, guillemets exclus) et set -f : seul le développement des
+  # accolades (et du tilde) a lieu ; set -- ne fait aucune affectation, donc aucune évaluation arithmétique.
   set -f
-  eval "mots=( $t )"
+  eval "set -- $t"
   set +f
+  mots=("$@")
 }
-libre=0
-grep -Eiq 'branche-libre' <<<"$nu" && libre=1
-if [ $libre -eq 0 ] && [[ $nu == *[\{?*[]* ]]; then
-  while read -r t; do
-    mots=("$t")
-    if [[ $t =~ \{[^{}]*(,|\.\.)[^{}]*\} ]]; then
-      developper "$t" || { libre=1; break; }
-    fi
-    for m in "${mots[@]}"; do
-      vise_libre "$m" && { libre=1; break 2; }
-    done
-  done < <(tr " \t=:();|&<>\`" '\n' <<<"$nu")
-fi
-if [ $libre -eq 1 ]; then
-  if grep -Eiq '>|(^|[^a-z])(touch|cp|mv|tee|ln|install|rsync|dd|mkdir|truncate|sed|python[0-9.]*|perl|ruby|node)([^a-z]|$)' <<<"$nu"; then
-    bloquer "écriture de .claude/branche-libre. Seul un humain lève la garde de branche."
+if grep -Eiq '>|(^|[^a-z])(touch|cp|mv|tee|ln|install|rsync|dd|mkdir|truncate|sed|python[0-9.]*|perl|ruby|node)([^a-z]|$)' <<<"$nu"; then
+  libre=0
+  grep -Eiq 'branche-libre' <<<"$nu" && libre=1
+  if [ $libre -eq 0 ]; then
+    while read -r t; do
+      [ -n "$t" ] || continue
+      mot_shell "$t"
+      mots=("$t")
+      [[ $t =~ \{[^{}]*(,|\.\.)[^{}]*\} ]] && developper "$t"
+      for m in "${mots[@]}"; do
+        vise_libre "$m" && { libre=1; break 2; }
+      done
+    done < <(tr " \t;|&<>()\`" '\n' <<<"$nu")
   fi
+  [ $libre -eq 1 ] && bloquer "écriture de .claude/branche-libre. Seul un humain lève la garde de branche."
 fi
 
 # Mention d'un fichier de secrets n'importe où dans la commande (cat .env, < .env, dd if=.env,
