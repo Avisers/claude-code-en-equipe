@@ -834,6 +834,11 @@ per_bash() { # $1 mode, $2 commande exécutée entre Pre et Post
 @test "périmètre : tests, Bash qui écrit un test toléré" { per_init; per_bash tests "echo x >tests/NewTest.php"; [ "$status" -eq 0 ]; }
 @test "périmètre : tests refuse un lien symbolique vers src" { per_init; ln -s ../src/app.php "$PROJ/tests/lien.php"; per_write tests "$PROJ/tests/lien.php"; [ "$status" -eq 2 ]; }
 @test "périmètre : tests, renommage src vers tests détecté" { per_init; per_bash tests "git mv src/app.php tests/AppTest.php"; [ "$status" -eq 2 ]; [[ $output == *"src/app.php"* ]]; }
+per_wt() { per_init; git -C "$PROJ" worktree add -q -b us "$PROJ-wt" 2>/dev/null; }
+@test "périmètre : tests autorise tests/ d'un worktree voisin" { per_wt; per_write tests "$PROJ-wt/tests/FooTest.php"; [ "$status" -eq 0 ]; }
+@test "périmètre : tests refuse src/ d'un worktree voisin" { per_wt; per_write tests "$PROJ-wt/src/app.php"; [ "$status" -eq 2 ]; }
+@test "périmètre : lecture, écriture dans un worktree voisin détectée" { per_wt; per_bash lecture "echo b >'$PROJ-wt/src/app.php'"; [ "$status" -eq 2 ]; [[ $output == *"src/app.php"* ]]; }
+@test "périmètre : lecture, commit dans un worktree voisin détecté" { per_wt; per_bash lecture "git -C '$PROJ-wt' -c user.name=t -c user.email=t@t commit -q --allow-empty -m x"; [ "$status" -eq 2 ]; [[ $output == *"git:HEAD"* ]]; }
 @test "périmètre : lecture, commit détecté" { per_init; per_bash lecture "git -c user.name=t -c user.email=t@t commit -q --allow-empty -m x"; [ "$status" -eq 2 ]; [[ $output == *"git:HEAD"* ]]; }
 @test "périmètre : lecture, nouvelle branche détectée" { per_init; per_bash lecture "git branch autre"; [ "$status" -eq 2 ]; [[ $output == *"git:refs"* ]]; }
 @test "périmètre : lecture, git config détecté" { per_init; per_bash lecture "git config core.hooksPath /tmp/h"; [ "$status" -eq 2 ]; [[ $output == *"git:config"* ]]; }

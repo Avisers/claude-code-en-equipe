@@ -8,7 +8,8 @@
 # PreToolUse Bash : photographie l'état du dépôt (git status + empreinte des fichiers modifiés).
 # PostToolUse Bash : compare ; tout fichier changé hors périmètre est signalé à l'agent (code 2).
 # L'état comparé inclut HEAD, les refs (branches, tags, stash), .git/config et .git/hooks : un commit,
-# un changement de branche ou un hook git posé par Bash est signalé comme une écriture.
+# un changement de branche ou un hook git posé par Bash est signalé comme une écriture. Les worktrees du dépôt
+# (mode « worktree » d'une US) sont contrôlés comme le projet : chemins relatifs à leur racine.
 # Limite : le PostToolUse détecte après coup, il n'annule pas l'écriture ; la frontière forte reste
 # le bac à sable ou un worktree jetable. Les fichiers ignorés par git (caches, build) ne comptent pas.
 set -euo pipefail
@@ -36,31 +37,45 @@ autorise() { # $1 : chemin relatif à la racine du projet
   esac
 }
 
-relatif() { # chemin absolu ou relatif -> relatif au projet ; préfixé de « ? » si hors projet
-  local f=$1 racine base reste=""
-  racine=$(cd "$projet" && pwd -P)
+g() { git -C "$projet" "$@" 2>/dev/null; }
+
+# Racines du dépôt : le projet et ses worktrees (mode « worktree » d'une US, souvent hors du projet).
+racines() {
+  { (cd "$projet" && pwd -P)
+    g worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r w; do
+      [ -d "$w" ] && (cd "$w" && pwd -P)
+    done
+  } | sort -u
+}
+
+relatif() { # chemin -> relatif à la racine (projet ou worktree) qui le contient ; « ? » si hors dépôt
+  local f=$1 base reste="" r choisie=""
   [[ $f == /* ]] || f="$projet/$f"
   [[ $f == *..* ]] && { echo "?$f"; return; }
   base=$f
   while [ ! -d "$base" ]; do reste="/$(basename "$base")$reste"; base=$(dirname "$base"); done
   f="$(cd "$base" && pwd -P)$reste"
-  if [[ $f == "$racine"/* ]]; then echo "${f#"$racine"/}"; else echo "?$f"; fi
+  # La racine la plus longue gagne : un worktree peut être rangé dans le projet (.worktrees/).
+  while IFS= read -r r; do
+    [[ $f == "$r"/* && ${#r} -gt ${#choisie} ]] && choisie=$r
+  done < <(racines)
+  if [ -n "$choisie" ]; then echo "${f#"$choisie"/}"; else echo "?$f"; fi
 }
 
-g() { git -C "$projet" "$@" 2>/dev/null; }
-
-etat() { # une ligne par fichier modifié ou non suivi, plus l'état git : <chemin><tab><empreinte>
-  local hooks
+etat() { # une ligne par fichier modifié ou non suivi, plus l'état git : <chemin><tab><racine><tab><empreinte>
+  local hooks r
   {
-    # --no-renames : un renommage devient suppression + ajout, les deux chemins sont contrôlés.
-    g status --porcelain=v1 -uall -z --no-renames | tr '\0' '\n' | while IFS= read -r l; do
-      [ ${#l} -gt 3 ] || continue
-      c=${l:3}
-      [[ $c == .claude/journal/* ]] && continue
-      if [ -f "$projet/$c" ]; then h=$(g hash-object -- "$c" || echo x); else h=supprime; fi
-      printf '%s\t%s\n' "$c" "$h"
-    done
-    printf 'git:HEAD\t%s\n' "$(g rev-parse -q --verify HEAD || echo aucun)"
+    while IFS= read -r r; do
+      # --no-renames : un renommage devient suppression + ajout, les deux chemins sont contrôlés.
+      git -C "$r" status --porcelain=v1 -uall -z --no-renames 2>/dev/null | tr '\0' '\n' | while IFS= read -r l; do
+        [ ${#l} -gt 3 ] || continue
+        c=${l:3}
+        [[ $c == .claude/journal/* ]] && continue
+        if [ -f "$r/$c" ]; then h=$(git -C "$r" hash-object -- "$c" 2>/dev/null || echo x); else h=supprime; fi
+        printf '%s\t%s\t%s\n' "$c" "$r" "$h"
+      done
+      printf 'git:HEAD\t%s\t%s\n' "$r" "$(git -C "$r" rev-parse -q --verify HEAD 2>/dev/null || echo aucun)"
+    done < <(racines)
     printf 'git:refs\t%s\n' "$(g for-each-ref --format='%(refname) %(objectname)' | git hash-object --stdin)"
     printf 'git:config\t%s\n' "$(git hash-object -- "$(g rev-parse --path-format=absolute --git-path config)" 2>/dev/null || echo aucun)"
     hooks=$(g rev-parse --path-format=absolute --git-path hooks || true)
