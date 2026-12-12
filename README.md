@@ -70,6 +70,7 @@ Le détail, les fiches de chaque étape et les schémas sont dans [docs/workflow
 | `docs/workflow/` | Workflow d'une US : vue d'ensemble, fiche de chaque étape, schémas (`.dot`, `.svg`, `.png`) |
 | `docs/adoption.md` | Déploiement par vagues |
 | `exemples/` | `CLAUDE.md` remplis : Symfony, Angular, Java Spring, .NET, FastAPI |
+| `outils/banc/` | Banc d'essai : rejouer le workflow sur un projet jetable après chaque changement du kit |
 
 ## Installation
 
