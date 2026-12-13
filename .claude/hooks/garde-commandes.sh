@@ -43,12 +43,20 @@ cible_dangereuse() {
   return 1
 }
 
+# Vrai si un élément de chemin peut tout désigner : il contient « [ » (classes POSIX,
+# « []a] » : refus par défaut) ou il ne reste ni lettre ni chiffre une fois *, ? et . retirés.
+# « *.log », « build* » ont une ancre littérale et restent permis ; « *.* », « ?* » non.
+joker() {
+  [[ $1 == *'['* ]] && return 0
+  [[ $1 == *[\*?]* ]] || return 1
+  [ -z "${1//[*?.]/}" ]
+}
+
 # Vrai si la cible de rm -rf est la racine du projet ou tout son contenu : « . », « ./ »,
 # « ./* », « ?* », « .[!.]* », « */* », « <projet>/ », « <projet>/* ». Un chemin absolu est
 # résolu (liens, casse) puis comparé au projet. find . -delete garde ses filtres, hors champ.
 racine_projet() {
-  local c=$1 p=${projet%/} d rp rd x parts re='^(\*|\?|\.|\[[^]]*\])+$'
-  # Joker = élément fait seulement de *, ?, [..] et points : « *.log » reste permis.
+  local c=$1 p=${projet%/} d rp rd x parts
   c=${c//\\/}
   while [[ $c == *//* ]]; do c=${c//\/\//\/}; done
   while :; do
@@ -61,7 +69,7 @@ racine_projet() {
   done
   if [[ $c == /* ]]; then
     [ -n "$p" ] || return 1
-    d=$c; [[ ${c##*/} =~ $re ]] && d=${c%/*}
+    d=$c; joker "${c##*/}" && d=${c%/*}
     # Texte d'abord (casse ignorée, chemin même inexistant), puis chemins résolus.
     [ "$(tr '[:upper:]' '[:lower:]' <<<"$d")" = "$(tr '[:upper:]' '[:lower:]' <<<"$p")" ] && return 0
     rp=$(cd -P -- "$p" 2>/dev/null && pwd -P) || return 1
@@ -74,7 +82,7 @@ racine_projet() {
   fi
   IFS=/ read -r -a parts <<<"$c"
   for x in ${parts[@]+"${parts[@]}"}; do
-    [ -z "$x" ] || [[ $x =~ $re ]] || return 1
+    [ -z "$x" ] || [ "$x" = . ] || joker "$x" || return 1
   done
   return 0
 }
