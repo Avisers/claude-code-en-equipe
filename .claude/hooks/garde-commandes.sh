@@ -59,6 +59,8 @@ racine_projet() {
   if [[ $c == /* ]]; then
     [ -n "$p" ] || return 1
     d=$c; [[ ${c##*/} == *[\*?[]* ]] && d=${c%/*}
+    # Texte d'abord (casse ignorée, chemin même inexistant), puis chemins résolus.
+    [ "$(tr '[:upper:]' '[:lower:]' <<<"$d")" = "$(tr '[:upper:]' '[:lower:]' <<<"$p")" ] && return 0
     rp=$(cd -P -- "$p" 2>/dev/null && pwd -P) || return 1
     if rd=$(cd -P -- "${d:-/}" 2>/dev/null && pwd -P); then
       [ "$(tr '[:upper:]' '[:lower:]' <<<"$rd")" = "$(tr '[:upper:]' '[:lower:]' <<<"$rp")" ] && return 0

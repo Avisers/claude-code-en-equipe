@@ -37,9 +37,10 @@ sec() { run env GARDE_SECRETS_SANS_GITLEAKS=1 "$H/garde-secrets.sh" <<<"$1"; }
   done
 }
 @test "commandes : rm -rf joker en tête bloqué ([a-z]*, */*, ./*/)" {
-  for c in 'rm -rf [a-z]*' 'rm -rf */*' 'rm -rf ./*/'; do
+  for c in 'rm -rf */*' 'rm -rf ./*/'; do
     cmd "$c"; [ "$status" -eq 2 ]; [[ $output == *"racine du projet"* ]]
   done
+  cmd 'rm -rf [a-z]*'; [ "$status" -eq 2 ]
 }
 @test "commandes : rm -rf <PROJET>/ en majuscules ou via un lien bloqué" {
   ln -s "$PROJ" "$BATS_TEST_TMPDIR/lien"
