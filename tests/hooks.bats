@@ -698,6 +698,27 @@ outil_json() { jq -cn --arg o "$1" --arg k "$2" --arg v "$3" '{tool_name:$o,tool
 @test "secrets : Glob .e*v bloqué" { sec "$(outil_json Glob pattern '.e*v')"; [ "$status" -eq 2 ]; }
 @test "secrets : LS ~/.ssh bloqué" { sec "$(outil_json LS path /home/u/.ssh)"; [ "$status" -eq 2 ]; }
 @test "secrets : Glob **/*.ts autorisé" { sec "$(outil_json Glob pattern '**/*.ts')"; [ "$status" -eq 0 ]; }
+grep_json() { jq -cn --arg c "$1" --arg g "${2:-}" '{tool_name:"Grep",cwd:$c,tool_input:({pattern:"x"} + (if $g == "" then {} else {glob:$g} end))}'; }
+depot_env() { # dépôt git : .env ignoré, .env.local non ignoré (oublié du .gitignore)
+  D="$BATS_TEST_TMPDIR/d"; mkdir -p "$D/src"; git -C "$D" init -q
+  printf '.env\n' >"$D/.gitignore"; touch "$D/.env" "$D/.env.local" "$D/src/a.php"
+}
+@test "secrets : Grep sur un dossier qui lirait un .env.local non ignoré bloqué" {
+  depot_env; sec "$(grep_json "$D")"; [ "$status" -eq 2 ]; [[ $output == *".env.local"* ]]
+  sec "$(grep_json "$D" '*')"; [ "$status" -eq 2 ]
+  sec "$(grep_json "$D" '!*.md')"; [ "$status" -eq 2 ]
+}
+@test "secrets : Grep sur un dossier hors git contenant .env bloqué" {
+  D="$BATS_TEST_TMPDIR/n"; mkdir -p "$D"; touch "$D/.env" "$D/a.txt"
+  sec "$(grep_json "$D")"; [ "$status" -eq 2 ]
+}
+@test "secrets : Grep autorisé si glob, sous-dossier, .gitignore ou fichier suivi écartent le secret" {
+  depot_env
+  sec "$(grep_json "$D" '*.php')"; [ "$status" -eq 0 ]
+  sec "$(jq -cn --arg c "$D" '{tool_name:"Grep",cwd:$c,tool_input:{pattern:"x",path:"src"}}')"; [ "$status" -eq 0 ]
+  printf '.env*\n' >"$D/.gitignore"; sec "$(grep_json "$D")"; [ "$status" -eq 0 ]
+  git -C "$D" add -f .env.local; sec "$(grep_json "$D")"; [ "$status" -eq 0 ]
+}
 @test "secrets : Grep path src autorisé" { sec "$(outil_json Grep path src)"; [ "$status" -eq 0 ]; }
 @test "settings : rm -rf en ask, matcher Grep|Glob|LS, deny .npmrc" {
   s="$RACINE/.claude/settings.json"
