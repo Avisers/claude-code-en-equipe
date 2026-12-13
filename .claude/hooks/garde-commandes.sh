@@ -47,7 +47,10 @@ cible_dangereuse() {
 # « ./* », « ?* », « .[!.]* », « */* », « <projet>/ », « <projet>/* ». Un chemin absolu est
 # résolu (liens, casse) puis comparé au projet. find . -delete garde ses filtres, hors champ.
 racine_projet() {
-  local c=$1 p=${projet%/} d rp rd x parts
+  local c=$1 p=${projet%/} d rp rd x parts re='^(\*|\?|\.|\[[^]]*\])+$'
+  # Joker = élément fait seulement de *, ?, [..] et points : « *.log » reste permis.
+  c=${c//\\/}
+  while [[ $c == *//* ]]; do c=${c//\/\//\/}; done
   while :; do
     case "$c" in
       ./*) c=${c#./} ;;
@@ -58,7 +61,7 @@ racine_projet() {
   done
   if [[ $c == /* ]]; then
     [ -n "$p" ] || return 1
-    d=$c; [[ ${c##*/} == *[\*?[]* ]] && d=${c%/*}
+    d=$c; [[ ${c##*/} =~ $re ]] && d=${c%/*}
     # Texte d'abord (casse ignorée, chemin même inexistant), puis chemins résolus.
     [ "$(tr '[:upper:]' '[:lower:]' <<<"$d")" = "$(tr '[:upper:]' '[:lower:]' <<<"$p")" ] && return 0
     rp=$(cd -P -- "$p" 2>/dev/null && pwd -P) || return 1
@@ -71,7 +74,7 @@ racine_projet() {
   fi
   IFS=/ read -r -a parts <<<"$c"
   for x in ${parts[@]+"${parts[@]}"}; do
-    case "$x" in ''|.|[\*?[]*|.[\*?[]*) ;; *) return 1 ;; esac
+    [ -z "$x" ] || [[ $x =~ $re ]] || return 1
   done
   return 0
 }
@@ -342,6 +345,8 @@ for seg in "${segs[@]}"; do
         esac
       done
       { [ $r -eq 1 ] && [ $f -eq 1 ]; } || continue
+      # Cible avalée par le découpage ({*,}, `pwd`/*) ou fournie par xargs : illisible.
+      [ ${#cibles[@]} -eq 0 ] && bloquer "rm -rf sans cible lisible (accolades, substitution, xargs). Écrivez les chemins en clair."
       [ $avec_cd -eq 1 ] && bloquer "rm -rf combiné à cd : la cible réelle dépend du répertoire courant. Lancez rm -rf seul, avec un chemin relatif au projet."
       for t in ${cibles[@]+"${cibles[@]}"}; do
         case "$t" in
