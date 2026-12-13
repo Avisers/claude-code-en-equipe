@@ -43,6 +43,23 @@ cible_dangereuse() {
   return 1
 }
 
+# Vrai si la cible de rm -rf est la racine du projet ou tout son contenu : « . », « ./ »,
+# « ./* », « .* », « <projet>/ », « <projet>/* ». find . -delete garde ses filtres, hors champ.
+racine_projet() {
+  local c=$1 p=${projet%/}
+  [ -n "$p" ] && { [ "$c" = "$p" ] || [[ $c == "$p"/* ]]; } && c=.${c#"$p"}
+  while :; do
+    case "$c" in
+      ./*) c=${c#./} ;;
+      */) c=${c%/} ;;
+      */.) c=${c%/.} ;;
+      *) break ;;
+    esac
+  done
+  case "$c" in ''|.|'*'|'.*'|'.[!.]*') return 0 ;; esac
+  return 1
+}
+
 # Vrai si le chemin désigne un fichier de secrets (casse ignorée, exemples exclus).
 sensible() {
   local p=$1 n
@@ -315,6 +332,7 @@ for seg in "${segs[@]}"; do
           /|/\*|\~*|\$HOME*|\$\{HOME\}*|..|../*|*/../*|*/..)
             bloquer "rm -rf sur « $t » (racine, home ou dossier parent). Supprimez des chemins précis à l'intérieur du projet." ;;
         esac
+        racine_projet "$t" && bloquer "rm -rf sur « $t » : c'est la racine du projet ou tout son contenu. Supprimez des dossiers précis (build, dist…)."
         cible_dangereuse "$t" && bloquer "rm -rf sur « $t », variable ou chemin hors du projet. Ne supprimez que dans le dépôt, avec un chemin relatif explicite."
       done ;;
     find)
