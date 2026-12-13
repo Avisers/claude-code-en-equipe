@@ -48,6 +48,11 @@ sec() { run env GARDE_SECRETS_SANS_GITLEAKS=1 "$H/garde-secrets.sh" <<<"$1"; }
   done
   cmd 'rm -rf *.*'; [ "$status" -eq 2 ]
 }
+@test "commandes : rm -rf classes POSIX et []a]* bloqués" {
+  for c in 'rm -rf [[:alnum:]]*' 'rm -rf []a]*' 'rm -rf .[[:alpha:]]*' "rm -rf $PROJ/[[:alnum:]]*"; do
+    cmd "$c"; [ "$status" -eq 2 ]
+  done
+}
 @test "commandes : rm -rf sans cible lisible bloqué (accolades, substitution)" {
   cmd "rm -rf $AO*,$AF"; [ "$status" -eq 2 ]; [[ $output == *"sans cible lisible"* ]]
   cmd 'rm -rf `pwd`/*'; [ "$status" -eq 2 ]
