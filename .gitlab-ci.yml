@@ -31,7 +31,7 @@ secrets:
 
 scripts:
   stage: verif
-  before_script: [apt-get update -qq, apt-get install -y -qq shellcheck bats]
+  before_script: [apt-get update -qq, apt-get install -y -qq shellcheck bats jq git perl]
   script:
     - shellcheck .claude/hooks/*.sh outils/banc/*.sh
     - |
