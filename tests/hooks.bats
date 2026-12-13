@@ -723,6 +723,20 @@ depot_env() { # dépôt git : .env ignoré, .env.local non ignoré (oublié du .
   sec "$(grep_json "$D" '*')"; [ "$status" -eq 2 ]
   sec "$(grep_json "$D" '!*.md')"; [ "$status" -eq 2 ]
 }
+@test "secrets : Grep glob **/*.local ou **/* bloqué, **/*.php autorisé" {
+  depot_env
+  sec "$(grep_json "$D" '**/*.local')"; [ "$status" -eq 2 ]
+  sec "$(grep_json "$D" '**/*')"; [ "$status" -eq 2 ]
+  sec "$(grep_json "$D" '**/*.php')"; [ "$status" -eq 0 ]
+}
+@test "secrets : Grep sur un dossier ignoré par git ou un dépôt imbriqué bloqué" {
+  depot_env; rm "$D/.env.local"; printf '.env\n/infra/prod/\n' >"$D/.gitignore"
+  mkdir -p "$D/infra/prod" "$D/sub"; touch "$D/infra/prod/.env.local"
+  sec "$(jq -cn --arg c "$D" '{tool_name:"Grep",cwd:$c,tool_input:{pattern:"x",path:"infra/prod"}}')"; [ "$status" -eq 2 ]
+  sec "$(grep_json "$D")"; [ "$status" -eq 0 ]
+  git -C "$D/sub" init -q; touch "$D/sub/.env.local"
+  sec "$(grep_json "$D")"; [ "$status" -eq 2 ]
+}
 @test "secrets : Grep sur un dossier hors git contenant .env bloqué" {
   D="$BATS_TEST_TMPDIR/n"; mkdir -p "$D"; touch "$D/.env" "$D/a.txt"
   sec "$(grep_json "$D")"; [ "$status" -eq 2 ]
