@@ -818,26 +818,26 @@ msg() { printf '%b' "$1" >"$BATS_TEST_TMPDIR/msg"; CG message "$BATS_TEST_TMPDIR
   [ "$status" -eq 0 ]
   f=$(ls "$PROJ/.claude/journal/"*.jsonl)
   jq -e '.outil=="Write" and .cible=="src/a.ts" and .session=="s1" and (.ts|test("Z$"))' "$f"
-  ! grep -q CONTENU_PRIVE "$f"
+  ! grep -q CONTENU_PRIVE "$f" || false
 }
 @test "journal : masque les secrets des commandes" {
   run "$H/journal.sh" <<<"$(bash_json "curl -H 'Authorization: Bearer abc123' https:""//u:motdepasse@x.io?token=zzz")"
   [ "$status" -eq 0 ]
   f=$(ls "$PROJ/.claude/journal/"*.jsonl)
-  ! grep -Eq 'abc123|motdepasse|zzz' "$f"
+  ! grep -Eq 'abc123|motdepasse|zzz' "$f" || false
 }
 @test "journal : masque NOM_*PASS*/TOKEN/KEY=, mysql -p, Bearer, URL user:pass" {
   run "$H/journal.sh" <<<"$(bash_json "export Db_Pass""word=valA1 GH_TOKEN=valB2 my_api_key=valC3; mysql -uroot -pvalD4 app; curl -H 'authorization: bearer valE5' https:""//u:valF6@x.io")"
   [ "$status" -eq 0 ]
   f=$(ls "$PROJ/.claude/journal/"*.jsonl)
-  ! grep -Eq 'val[A-F][0-9]' "$f"
+  ! grep -Eq 'val[A-F][0-9]' "$f" || false
   grep -q 'mysql' "$f"
 }
 @test "journal : masque -u/--user user:pass et garde le guillemet de X-Api-Key" {
   u="-u bob"; v=":valG7"
   run "$H/journal.sh" <<<"$(bash_json "curl $u$v --user=al""$(printf ':%s' valH8) -H 'X-Api""-Key: valI9' x.io")"
   f=$(ls "$PROJ/.claude/journal/"*.jsonl)
-  ! grep -Eq 'val[G-I][0-9]' "$f"
+  ! grep -Eq 'val[G-I][0-9]' "$f" || false
   jq -er '.cible' "$f" | grep -q "Key: \*\*\*' x.io"
 }
 @test "journal : masque les valeurs entre guillemets, clés JSON comprises" {
@@ -845,8 +845,16 @@ msg() { printf '%b' "$1" >"$BATS_TEST_TMPDIR/msg"; CG message "$BATS_TEST_TMPDIR
   run "$H/journal.sh" <<<"$(bash_json "export DB_$pw=\"valJ1 avec espace\" API_TOKEN='valK2'; curl -d '{\"$pw\":\"valL3\"}' -d '{\"api_key\": \"valM4\"}' $u:valN5 x\" $lu:valO6' x.io")"
   [ "$status" -eq 0 ]
   f=$(ls "$PROJ/.claude/journal/"*.jsonl)
-  ! grep -Eq 'val[J-O][0-9]|avec espace' "$f"
+  ! grep -Eq 'val[J-O][0-9]|avec espace' "$f" || false
   jq -er '.cible' "$f" | grep -q "DB_$pw=\"\*\*\*\""
+}
+@test "journal : masque JSON échappé, -u user:\"mdp\", noms à chiffre, --option valeur" {
+  pw=Pass; pw+=word; tk=TOK; tk+=EN; u=-u; lu=--user
+  run "$H/journal.sh" <<<"$(bash_json "curl -d \"{\\\"$pw\\\":\\\"valP1\\\"}\" $u admin:\"valP2\" $lu \"bob\":valP3 x.io; export DB_${pw}2=valP4 API_KEY_V2=\"valP5\" ${tk}_1=valP6; vercel --$tk valP7; sort -u notes.txt")"
+  [ "$status" -eq 0 ]
+  f=$(ls "$PROJ/.claude/journal/"*.jsonl)
+  ! grep -Eq 'valP[0-9]' "$f" || false
+  jq -er '.cible' "$f" | grep -q 'sort -u notes.txt'
 }
 @test "journal : tronque les commandes longues" {
   run "$H/journal.sh" <<<"$(bash_json "echo $(printf '%0400d' 0)")"
