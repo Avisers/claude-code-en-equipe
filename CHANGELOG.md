@@ -41,6 +41,12 @@ Défauts relevés par un banc d'essai du workflow (14 scénarios sur un projet S
 - Suivi du plan : un seul commit par push, au lieu d'un par skill.
 - `verificateur` et `/revue-locale` : preuve écrite de chaque mutation exigée dans la matrice ; sur un risque élevé, le dev rejoue `/mutation`.
 
+Failles relevées par la revue de la branche :
+
+- `garde-commandes.sh` : `rm -rf` sur la racine du projet ou tout son contenu (`./*`, `<projet>/`, `[a-z]*`, `*/*`, chemin en majuscules ou par un lien) bloqué ; `src/*`, `build*` restent permis.
+- `journal.sh` : valeurs secrètes entre guillemets (`PASSWORD="…"`, `{"token":"…"}`, `-u "user:…"`) masquées, plus seulement les valeurs nues.
+- `garde-secrets.sh` : un Grep sur un dossier qui lirait un fichier sensible non suivi et non ignoré par git (`.env.local`) est refusé, sauf si le `glob` l'écarte.
+
 ## [2.0.0] - 2026-11-21
 
 ### Ajouté
