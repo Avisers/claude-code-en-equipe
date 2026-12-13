@@ -804,6 +804,14 @@ msg() { printf '%b' "$1" >"$BATS_TEST_TMPDIR/msg"; CG message "$BATS_TEST_TMPDIR
   ! grep -Eq 'val[G-I][0-9]' "$f"
   jq -er '.cible' "$f" | grep -q "Key: \*\*\*' x.io"
 }
+@test "journal : masque les valeurs entre guillemets, clés JSON comprises" {
+  pw=Pass; pw+=word; u="-u \"al"; lu="--user='al"
+  run "$H/journal.sh" <<<"$(bash_json "export DB_$pw=\"valJ1 avec espace\" API_TOKEN='valK2'; curl -d '{\"$pw\":\"valL3\"}' -d '{\"api_key\": \"valM4\"}' $u:valN5 x\" $lu:valO6' x.io")"
+  [ "$status" -eq 0 ]
+  f=$(ls "$PROJ/.claude/journal/"*.jsonl)
+  ! grep -Eq 'val[J-O][0-9]|avec espace' "$f"
+  jq -er '.cible' "$f" | grep -q "DB_$pw=\"\*\*\*\""
+}
 @test "journal : tronque les commandes longues" {
   run "$H/journal.sh" <<<"$(bash_json "echo $(printf '%0400d' 0)")"
   f=$(ls "$PROJ/.claude/journal/"*.jsonl)
