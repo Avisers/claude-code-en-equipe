@@ -44,20 +44,34 @@ cible_dangereuse() {
 }
 
 # Vrai si la cible de rm -rf est la racine du projet ou tout son contenu : « . », « ./ »,
-# « ./* », « .* », « <projet>/ », « <projet>/* ». find . -delete garde ses filtres, hors champ.
+# « ./* », « ?* », « .[!.]* », « */* », « <projet>/ », « <projet>/* ». Un chemin absolu est
+# résolu (liens, casse) puis comparé au projet. find . -delete garde ses filtres, hors champ.
 racine_projet() {
-  local c=$1 p=${projet%/}
-  [ -n "$p" ] && { [ "$c" = "$p" ] || [[ $c == "$p"/* ]]; } && c=.${c#"$p"}
+  local c=$1 p=${projet%/} d rp rd x parts
   while :; do
     case "$c" in
       ./*) c=${c#./} ;;
-      */) c=${c%/} ;;
+      ?*/) c=${c%/} ;;
       */.) c=${c%/.} ;;
       *) break ;;
     esac
   done
-  case "$c" in ''|.|'*'|'.*'|'.[!.]*') return 0 ;; esac
-  return 1
+  if [[ $c == /* ]]; then
+    [ -n "$p" ] || return 1
+    d=$c; [[ ${c##*/} == *[\*?[]* ]] && d=${c%/*}
+    rp=$(cd -P -- "$p" 2>/dev/null && pwd -P) || return 1
+    if rd=$(cd -P -- "${d:-/}" 2>/dev/null && pwd -P); then
+      [ "$(tr '[:upper:]' '[:lower:]' <<<"$rd")" = "$(tr '[:upper:]' '[:lower:]' <<<"$rp")" ] && return 0
+    fi
+    # Sous le projet (casse ignorée) : même règle que le chemin relatif.
+    [[ $c == "$p"/* ]] || return 1
+    c=${c:${#p}+1}
+  fi
+  IFS=/ read -r -a parts <<<"$c"
+  for x in ${parts[@]+"${parts[@]}"}; do
+    case "$x" in ''|.|[\*?[]*|.[\*?[]*) ;; *) return 1 ;; esac
+  done
+  return 0
 }
 
 # Vrai si le chemin désigne un fichier de secrets (casse ignorée, exemples exclus).
