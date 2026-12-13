@@ -43,9 +43,9 @@ Défauts relevés par un banc d'essai du workflow (14 scénarios sur un projet S
 
 Failles relevées par la revue de la branche :
 
-- `garde-commandes.sh` : `rm -rf` sur la racine du projet ou tout son contenu (`./*`, `<projet>/`, `[a-z]*`, `*/*`, chemin en majuscules ou par un lien) bloqué ; `src/*`, `build*` restent permis.
-- `journal.sh` : valeurs secrètes entre guillemets (`PASSWORD="…"`, `{"token":"…"}`, `-u "user:…"`) masquées, plus seulement les valeurs nues.
-- `garde-secrets.sh` : un Grep sur un dossier qui lirait un fichier sensible non suivi et non ignoré par git (`.env.local`) est refusé, sauf si le `glob` l'écarte.
+- `garde-commandes.sh` : `rm -rf` sur la racine du projet ou tout son contenu (`./*`, `.//*`, `<projet>/`, `[a-z]*`, `*/*`, chemin en majuscules ou par un lien) bloqué, comme un `rm -rf` sans cible lisible (`{*,}`, `` `pwd`/* ``) ; `src/*`, `build*`, `*.log` restent permis.
+- `journal.sh` : valeurs secrètes entre guillemets (`PASSWORD="…"`, `{"token":"…"}`, JSON échappé, `-u user:"…"`), noms à chiffre (`TOKEN_1=`) et `--token valeur` masqués, plus seulement les valeurs nues.
+- `garde-secrets.sh` : un Grep sur un dossier qui lirait un fichier sensible non suivi et non ignoré par git (`.env.local`), dans un dossier ignoré nommé en `path` ou dans un dépôt imbriqué, est refusé, sauf si le `glob` l'écarte (`**/` compris).
 
 ## [2.0.0] - 2026-11-21
 
