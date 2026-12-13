@@ -36,7 +36,21 @@ sec() { run env GARDE_SECRETS_SANS_GITLEAKS=1 "$H/garde-secrets.sh" <<<"$1"; }
     cmd "$c"; [ "$status" -eq 2 ]; [[ $output == *"racine du projet"* ]]
   done
 }
-@test "commandes : rm -rf .cache et ./build restent autorisés" { cmd 'rm -rf .cache ./build'; [ "$status" -eq 0 ]; }
+@test "commandes : rm -rf joker en tête bloqué ([a-z]*, */*, ./*/)" {
+  for c in 'rm -rf [a-z]*' 'rm -rf */*' 'rm -rf ./*/'; do
+    cmd "$c"; [ "$status" -eq 2 ]; [[ $output == *"racine du projet"* ]]
+  done
+}
+@test "commandes : rm -rf <PROJET>/ en majuscules ou via un lien bloqué" {
+  ln -s "$PROJ" "$BATS_TEST_TMPDIR/lien"
+  for c in "rm -rf $(tr '[:lower:]' '[:upper:]' <<<"$PROJ")/" "rm -rf $BATS_TEST_TMPDIR/lien/"; do
+    cmd "$c"; [ "$status" -eq 2 ]
+  done
+}
+@test "commandes : rm -rf .cache, ./build, src/* et build* restent autorisés" {
+  cmd 'rm -rf .cache ./build src/* build*'; [ "$status" -eq 0 ]
+  cmd "rm -rf $PROJ/src/*"; [ "$status" -eq 0 ]
+}
 @test "commandes : rm -rf hors projet bloqué" { cmd "rm -rf /etc/nginx"; [ "$status" -eq 2 ]; [[ $output == *"hors du projet"* ]]; }
 @test "commandes : rm sans -f autorisé" { cmd "rm -r build"; [ "$status" -eq 0 ]; }
 @test "commandes : push --force main bloqué" { cmd "git push --force origin main"; [ "$status" -eq 2 ]; }
