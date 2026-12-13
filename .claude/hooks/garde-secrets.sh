@@ -81,23 +81,44 @@ verifier_lecture() {
 # l'écarte (motif simple, sans « ! » ni accolades). Les fichiers suivis sont déjà partagés
 # par le dépôt (le .env versionné de Symfony) : gitleaks les surveille en CI.
 verifier_fouille() {
-  local d=${1:-.} g=$2 f n racine
+  local d=${1:-.} g=$2 f n r ok racine
   racine=$(jq -r '.cwd // empty' <<<"$input"); racine=${racine:-${CLAUDE_PROJECT_DIR:-$PWD}}
   [[ $d == /* ]] || d=$racine/$d
   [ -d "$d" ] || return 0
   while IFS= read -r -d '' f; do
     f=${f#./}; n=${f##*/}
     if [ -n "$g" ] && [[ $g != *'{'* && $g != '!'* ]]; then
-      # shellcheck disable=SC2053 # $g est volontairement un motif.
-      if [[ $g == */* ]]; then [[ $f == $g ]] || continue; else [[ $n == $g ]] || continue; fi
+      # Motif avec « / » : chemin ; sans : nom. « **/x » couvre aussi x à la racine.
+      ok=0; r=$g
+      while :; do
+        # shellcheck disable=SC2053 # $r est volontairement un motif.
+        if [[ $r == */* ]]; then [[ $f == $r ]] && ok=1; else [[ $n == $r ]] && ok=1; fi
+        [[ $r == '**/'* ]] || break
+        r=${r#'**/'}
+      done
+      [ $ok -eq 1 ] || continue
     fi
     sensible "$f" && bloquer "Grep refusé sur « ${1:-.} » : il lirait « $f ». Restreignez avec glob (ex. *.php) ou un sous-dossier, ou ignorez ce fichier dans git."
-  done < <(if git -C "$d" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-             git -C "$d" ls-files -o --exclude-standard -z -- .
-           else
-             cd "$d" && find . \( -name .git -o -name node_modules -o -name vendor \) -prune -o -type f -print0
-           fi)
+  done < <(lister "$d")
   return 0
+}
+
+# Fichiers que ripgrep lirait dans un dossier, séparés par NUL. Dossier ignoré par git (passé
+# explicitement, rg y descend) ou hors dépôt : tout ; dépôt imbriqué non suivi (« sub/ ») :
+# tout son contenu.
+lister() {
+  local d=$1 e
+  if git -C "$d" rev-parse --is-inside-work-tree >/dev/null 2>&1 && ! git -C "$d" check-ignore -q . 2>/dev/null; then
+    git -C "$d" ls-files -o --exclude-standard -z -- . | while IFS= read -r -d '' e; do
+      if [[ $e == */ ]]; then
+        (cd "$d" && find "./$e" -name .git -prune -o -type f -print0)
+      else
+        printf '%s\0' "$e"
+      fi
+    done
+  else
+    (cd "$d" && find . \( -name .git -o -name node_modules -o -name vendor \) -prune -o -type f -print0)
+  fi
 }
 
 case "$outil" in
