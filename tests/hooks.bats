@@ -42,6 +42,20 @@ sec() { run env GARDE_SECRETS_SANS_GITLEAKS=1 "$H/garde-secrets.sh" <<<"$1"; }
   done
   cmd 'rm -rf [a-z]*'; [ "$status" -eq 2 ]
 }
+@test "commandes : rm -rf .//*, .\\/* et *.* bloqués" {
+  for c in 'rm -rf .//*' 'rm -rf .\/*'; do
+    cmd "$c"; [ "$status" -eq 2 ]; [[ $output == *"racine du projet"* ]]
+  done
+  cmd 'rm -rf *.*'; [ "$status" -eq 2 ]
+}
+@test "commandes : rm -rf sans cible lisible bloqué (accolades, substitution)" {
+  cmd "rm -rf $AO*,$AF"; [ "$status" -eq 2 ]; [[ $output == *"sans cible lisible"* ]]
+  cmd 'rm -rf `pwd`/*'; [ "$status" -eq 2 ]
+}
+@test "commandes : rm -rf *.log et *.egg-info restent autorisés" {
+  cmd 'rm -rf *.log *.egg-info'; [ "$status" -eq 0 ]
+  cmd "rm -rf $PROJ/*.log"; [ "$status" -eq 0 ]
+}
 @test "commandes : rm -rf <PROJET>/ en majuscules ou via un lien bloqué" {
   ln -s "$PROJ" "$BATS_TEST_TMPDIR/lien"
   for c in "rm -rf $(tr '[:lower:]' '[:upper:]' <<<"$PROJ")/" "rm -rf $BATS_TEST_TMPDIR/lien/"; do
