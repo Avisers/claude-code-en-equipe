@@ -4,6 +4,7 @@
 - Stack : PHP 8.3, Symfony 7, Doctrine ORM, PostgreSQL. API Platform si présent.
 - Lancer : `symfony serve` · Tests : `bin/phpunit` · Analyse : `vendor/bin/phpstan analyse` · Style : `vendor/bin/php-cs-fixer fix`
 - Types : `vendor/bin/phpstan analyse` · Architecture : `vendor/bin/deptrac` si installé · Mutation : `vendor/bin/infection --git-diff-lines --git-diff-base=origin/main` si installé, sinon à la main
+- Mode de test par défaut : `auto` (TDD recommandé si risque moyen ou élevé ou module critique ; `tdd` ou `test-après` pour l'imposer)
 
 ## Conventions
 - Contrôleurs minces : la logique métier vit dans des services.

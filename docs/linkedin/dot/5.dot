@@ -1,0 +1,7 @@
+digraph{graph[rankdir=TB,bgcolor="transparent",fontname="Noto Sans",nodesep=0.5,ranksep=0.5,splines=spline,pad=0.2];node[fontname="Noto Sans",fontsize=30,color="#1E1E1E",penwidth=2.4,shape=box,style="rounded,filled",fillcolor="#ACA6F8",margin="0.35,0.2"];edge[fontname="Noto Sans",fontsize=24,color="#1E1E1E",penwidth=2,arrowsize=1.1]; rv[label="⏸ Revue humaine
+du lead"];k[label="Remarques ?",shape=diamond,fillcolor="#86B7FF",margin="0.05,0.05"];c[label="Corriger
+re-vérifier"];v[label="⏸ Validation
+visuelle",shape=diamond,fillcolor="#F9B2AC",margin="0.05,0.05"];p[label="⏸ Un seul push
+CI surveillée"];a[label="⏸ Approbation
+merge",fillcolor="#FFDD33"];rv->k;k->c[label=" oui"];c->v->p;p->rv[label=" nouvelle
+ demande",constraint=false];k->a[label=" non"]}

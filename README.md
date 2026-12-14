@@ -26,12 +26,17 @@ les applique à tout le monde.
 ## Le workflow
 
 Chaque ticket suit le même workflow en quatre étapes, avec l'IA dans la boucle et des arrêts humains (⏸).
-On l'enchaîne avec `/us PROJ-123`, ou on lance une seule action avec la skill de l'étape.
+On l'enchaîne avec `/us PROJ-123` (sans accès aux tickets : `/us "<description de l'US + fichiers>"`), ou on lance
+une seule action avec la skill de l'étape.
+
+[![Workflow d'une US de bout en bout](docs/workflow/schemas/workflow-us-vertical.png)](docs/workflow/schemas/workflow-us-vertical.svg)
+
+En résumé :
 
 ```text
  1. CADRAGE      /cadrage       US avec CA et RG numérotés, exemples ──► ⏸ DoR cochée par l'équipe
         │
- 2. CONCEPTION   /conception    branche, plan docs/us/<CLE>/plan.md, matrice CA/RG → tests ──► ⏸ mode de test
+ 2. CONCEPTION   /conception    branche, plan docs/us/<CLE>[-<SOUS-CLE>]/plan.md, matrice CA/RG → tests ──► ⏸ mode de test
                  /revue-plan    revue par un agent neuf (2 tours max) ──► ⏸ plan validé
         │
  3. RÉALISATION  /filet         non-régression : vert, prouvé par mutation, commité seul
@@ -58,6 +63,7 @@ Le détail, les fiches de chaque étape et les schémas sont dans [docs/workflow
 | `.claude/skills/` | Une skill par action du workflow (`/us`, `/cadrage`, `/conception`, `/revue-plan`, `/filet`, `/realisation`, `/mutation`, `/verif`, `/revue-locale`, `/mr`, `/ci`, `/remarques`, `/revue-pr`), hors workflow (`/branche`, `/hotfix`, `/incident`, `/adr`, `/onboarding`, `/dette`) et `revue-securite` ; modèles d'équipe à côté (DoR, gabarits, checklists) |
 | `.claude/agents/` | Sous-agents : `relecteur-plan`, `verificateur`, `correcteur`, `relecteur-securite`, `testeur`, `architecte` |
 | `.claude/hooks/` | `garde-secrets.sh`, `qualite.sh`, `garde-commandes.sh`, `garde-branche.sh`, `journal.sh`, `perimetre-agent.sh` (périmètre d'écriture des agents), `convention-git.sh` (noms de branche et messages de commit, `docs/conventions-git.md`) ; tests dans `tests/hooks.bats` |
+| `.githooks/commit-msg` | Hook git : refuse un message de commit hors convention ; actif après `git config core.hooksPath .githooks` |
 | `.claude/hooks/motifs/` | Commandes bloquées par stack : Symfony, Angular, bases de données, infrastructure, forge, Java, .NET, Python |
 | `entreprise/managed-settings.json` | Politique imposée par la DSI, profil équipe : hooks et règles du dépôt actifs (déploiement MDM) |
 | `entreprise/managed-settings.strict.json` | Profil strict : seuls les hooks et règles de la DSI s'appliquent |
@@ -85,11 +91,17 @@ git clone --depth 1 --branch "$VERSION" https://github.com/Avisers/claude-code-e
 cp -r "$KIT/.claude" .
 cp -n "$KIT/CLAUDE.md" .   # ou un fichier de exemples/<stack>/CLAUDE.md
 mkdir -p docs && cp -r "$KIT/docs/workflow" docs/   # le workflow, lu par les skills
+cp "$KIT/docs/conventions-git.md" docs/              # noms de branche et de commit, lus par les skills
+cp -r "$KIT/.githooks" .                             # hook git commit-msg
 mkdir -p tests && cp -r "$KIT/tests/." tests/
-chmod +x .claude/hooks/*.sh
+chmod +x .claude/hooks/*.sh .githooks/commit-msg
+git config core.hooksPath .githooks                  # active le hook commit-msg (une fois par clone)
 printf '.claude/journal/\n.mutation/\n.claude/branche-libre\n.claude/settings.local.json\n' >> .gitignore
 rm -rf "$KIT"
 ```
+
+Puis, dans `CLAUDE.md`, fixez le **mode de test par défaut** : `tdd`, `test-après` ou `auto` (valeur par
+défaut : l'IA recommande TDD pour un risque moyen ou élevé ou un module critique, le dev tranche à chaque US).
 
 Le tag fige la version : deux installations du même tag donnent les mêmes fichiers, quelle que soit la
 branche par défaut. Pour essayer une branche, `VERSION=<nom-de-branche>` suffit ; pour un SHA précis, remplacez
@@ -99,6 +111,12 @@ Puis remplissez `CLAUDE.md` (dont les commandes de types, d'architecture et de m
 de `qualite.sh` à votre outillage. Les modèles d'équipe (DoR, checklists, règles de revue) sont dans
 `.claude/skills/*/` : adaptez-les en équipe, ils sont lus par les skills.
 Les hooks demandent `bash` et `jq`. Pour tester les hooks : `bats tests/hooks.bats`.
+
+**Convention de nommage (branches et commits).** Le hook git `commit-msg` ne vérifie les messages
+(`<type>(<CLE>): <titre>`, ligne vide, description) qu'après `git config core.hooksPath .githooks` : chaque
+développeur le lance **une fois par clone**. Le contrôle du nom de branche par `garde-branche.sh` reste désactivé
+tant que `CLAUDE_CONVENTION_BRANCHE=1` n'est pas posé dans le bloc `env` de `.claude/settings.json`.
+Règles : [docs/conventions-git.md](docs/conventions-git.md).
 
 **Hook `qualite.sh` : ce qui tourne par défaut.** Un hook s'exécute hors du bac à sable, avec vos droits.
 Par défaut, `qualite.sh` ne lance donc que des outils du `PATH` dont la configuration est déclarative :
@@ -124,6 +142,22 @@ Java, .NET et Python sont des bases de départ. Ajoutez vos commandes maison dan
 > `touch .claude/branche-libre` (fichier ignoré par git) à la racine du dépôt ou du
 > worktree concerné : la levée ne vaut que pour ce dossier.
 
+### Accès aux tickets (facultatif, recommandé)
+
+Le workflow lit le ticket **une fois**, au début, et l'écrit dans `docs/us/<CLE>[-<SOUS-CLE>]/ticket.md` : les skills suivantes
+lisent cette fiche. Donnez à Claude un accès en lecture à votre gestionnaire, sur chaque poste :
+
+| Gestionnaire | Installation | Contrôle |
+|---|---|---|
+| Jira | `cp entreprise/mcp.json.exemple .mcp.json`, gardez le serveur `atlassian`, posez `JIRA_URL` et `JIRA_PERSONAL_TOKEN` en variables d'environnement | `claude mcp list` : `atlassian` connecté |
+| GitLab | `glab auth login` (ou le serveur `gitlab` de `.mcp.json`, OAuth, avec `GITLAB_URL`) | `glab auth status` |
+| GitHub | `gh auth login` | `gh auth status` |
+
+Retirez de `.mcp.json` les serveurs inutiles ; les jetons restent en variables d'environnement, jamais dans un
+fichier versionné. Cette étape se saute : sans accès, collez le ticket en texte au début du workflow,
+`/us "<description complète de l'US, CA/RG, type, clé, chemins des maquettes ou specs>"`. Ce texte et les fichiers
+cités deviennent la fiche ; sans clé dans le texte, Claude la demande (elle sert au nom de branche et aux commits).
+
 ### Déploiement par la DSI
 
 Copiez `entreprise/managed-settings.json` à l'emplacement géré de la machine
@@ -136,9 +170,9 @@ Voir [docs/gouvernance.md](docs/gouvernance.md).
 
 ## Démarrage en 10 minutes
 
-1. **(2 min)** Copiez `.claude/`, `CLAUDE.md` et `docs/workflow/` dans le dépôt, `chmod +x` sur les hooks.
+1. **(2 min)** Copiez `.claude/`, `.githooks/`, `CLAUDE.md`, `docs/workflow/` et `docs/conventions-git.md` dans le dépôt, `chmod +x` sur les hooks, puis `git config core.hooksPath .githooks`.
 2. **(3 min)** Remplissez `CLAUDE.md` : stack, commandes, sécurité, interdits (partez d'un exemple de `exemples/`).
-3. **(1 min)** Branchez Jira ou GitLab : `cp entreprise/mcp.json.exemple .mcp.json`, puis retirez les serveurs inutiles. Les jetons restent en variables d'environnement.
+3. **(1 min)** Facultatif, recommandé : accès aux tickets (Jira, GitLab ou GitHub, voir « Accès aux tickets »). Sans accès, passez le ticket en texte : `/us "<description + fichiers>"`.
 4. **(3 min)** Lancez `claude`, puis `/us PROJ-123` sur un petit ticket réel (ou `/conception PROJ-123` pour une seule étape).
 5. **(1 min)** Relisez le diff, ouvrez la MR avec `/mr`, testez à la main, passez-la en Ready, laissez un collègue relire.
 

@@ -5,6 +5,22 @@ versionnement [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Fiche ticket `docs/us/<CLE>[-<SOUS-CLE>]/ticket.md` (gabarit `.claude/skills/us/ticket.md`) : le ticket est lu **une fois**, au début du workflow (`/us`, `/branche` ou la première skill lancée seule), puis toutes les skills lisent la fiche ; `/us <CLE> --rafraichir` relit la source. Seul `/revue-pr`, côté relecteur, relit le ticket à la source et le compare à la fiche. Agent `relecteur-plan` : la fiche est la source de l'US.
+- Accès API aux tickets (MCP Jira, `glab`, `gh`) facultatif : sans accès, `/us "<description + fichiers>"` ; la fiche recopie le texte et liste les fichiers fournis.
+- `convention-git.sh tickets <branche> <CLE> [<SOUS-CLE>]` enregistre les clés lues dans `branch.<branche>.tickets` (écrit par `/branche`), utilisées par le hook `commit-msg` ; sans argument, affiche les clés admises.
+- « Mode de test par défaut » dans `CLAUDE.md` (`auto`, `tdd`, `test-après`), fixé à l'installation : `tdd` ou `test-après` s'applique sans question ; `auto` (défaut) recommande TDD pour un risque moyen ou élevé ou un module critique, et le dev tranche.
+- Rubrique « Suivi après le dernier push » dans le gabarit de description et les templates de MR/PR.
+
+### Modifié
+
+- Clé et sous-clé de ticket libres (`PROJ-123`, numéro d'issue `12`) ; dossier d'une US : `docs/us/<CLE>-<SOUS-CLE>/` pour un sous-ticket, `docs/us/<CLE>/` sinon, `<CLE>` étant la première clé enregistrée pour la branche.
+- Ordre de la revue : demande de revue → corrections → re-vérification → ⏸ validation visuelle du parcours → ⏸ un seul push (corrections et suivi) → CI surveillée → nouvelle demande de revue. `/mr --ready` : push du suivi en attente, CI surveillée, ⏸ Ready ; sans suivi en attente, ni push ni CI à attendre ; un petit défaut corrigé repasse par les tests manuels si l'écran change, ⏸ push, `/ci`.
+- Lignes de suivi écrites après le dernier push : elles partent avec le prochain push prévu, sinon vont dans la description de MR plutôt que dans le plan, pour garder l'arbre propre.
+- Branches créées avec `--no-track` depuis `origin/<base>` (branche ou worktree).
+- Gabarits de MR/PR et de description alignés (lecture conseillée selon `seuils.md`, nouvelle rubrique de suivi) ; schémas du workflow (`docs/workflow/schemas/`) redessinés selon cet ordre, avec la fiche ticket : `workflow-us` couvre désormais tout le workflow de bout en bout (ticket, cadrage, conception, réalisation, revue, CI, correctif urgent), skills appelées et arrêts ⏸ compris.
+
 ## [2.1.0] - 2026-12-14
 
 ### Ajouté

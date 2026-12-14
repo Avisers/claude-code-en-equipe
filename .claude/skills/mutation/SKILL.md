@@ -10,8 +10,9 @@ Détail : `docs/workflow/etape-3-realisation.md`, « Preuve des tests par mutati
 Un test vert ne prouve rien tant qu'on ne l'a pas vu rougir.
 
 ## 1. Choisir quoi muter
-- Cible vide → `git diff <base>...HEAD` plus les changements non commités : la logique ajoutée ou modifiée.
-- Mutation **ciblée sur le diff**, jamais sur tout le dépôt. Si un plan existe (`docs/us/<CLE>/plan.md`), une
+- Cible vide → `git diff origin/<base>...HEAD` (`<base>` : `.claude/skills/us/commun.md`) plus les changements non
+  commités : la logique ajoutée ou modifiée.
+- Mutation **ciblée sur le diff**, jamais sur tout le dépôt. Si un plan existe (`docs/us/<CLE>[-<SOUS-CLE>]/plan.md`), une
   mutation au moins par RG et par zone à figer ; sur un risque **élevé**, chaque branche de la logique touchée.
 - Pour chaque mutation, note avant de la faire : fichier, ligne, mutation, test censé rougir.
 
@@ -40,13 +41,13 @@ sur accord de l'équipe (voir `CLAUDE.md`, commande « Mutation »).
 
 | Stack | Outil | Commande limitée au diff (à adapter) |
 |---|---|---|
-| PHP / Symfony | Infection | `vendor/bin/infection --git-diff-lines --git-diff-base=origin/main --threads=max` |
+| PHP / Symfony | Infection | `vendor/bin/infection --git-diff-lines --git-diff-base=origin/<base> --threads=max` |
 | Angular / TypeScript | StrykerJS | `npx stryker run --mutate "<fichiers du diff>"` (si `@stryker-mutator/core` est dans les dépendances) |
 | Java | PIT | `mvn org.pitest:pitest-maven:mutationCoverage -DtargetClasses=<classes du diff>` (Gradle : `targetClasses` de la tâche `pitest`) |
 | Python | mutmut | `mutmut run` avec les chemins du diff dans la configuration, puis `mutmut results` |
-| .NET | Stryker.NET | `dotnet stryker --since:main` |
+| .NET | Stryker.NET | `dotnet stryker --since:origin/<base>` |
 
-Un mutant survivant de l'outil se traite comme un test resté vert (étape 4).
+Un mutant survivant de l'outil se traite comme un test resté vert (« 4. Interpréter »).
 
 ## 4. Interpréter
 - **Le test rougit** pour la bonne raison (l'assertion, pas une erreur de compilation) → prouvé.

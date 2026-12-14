@@ -16,6 +16,13 @@ sont remplis.
 
 - Choisir 5 développeurs de profils variés (un senior, un junior, un sceptique).
 - Installer le kit, déployer `entreprise/managed-settings.json` par MDM dès le début.
+- Accès aux tickets (facultatif, recommandé), sur chaque poste : Jira par le MCP `atlassian`
+  (`entreprise/mcp.json.exemple` copié en `.mcp.json`, contrôle `claude mcp list`), GitLab par `glab auth login`
+  (contrôle `glab auth status`) ou le MCP `gitlab`, GitHub par `gh auth login` (contrôle `gh auth status`). Détail :
+  [README](../README.md#accès-aux-tickets-facultatif-recommandé). Sans accès, le ticket se colle en texte au début du
+  workflow : `/us "<description de l'US + fichiers>"`.
+- Chaque pilote lance une fois par clone `git config core.hooksPath .githooks` : sans cela, le hook `commit-msg`
+  (convention de commit, [conventions-git.md](conventions-git.md)) ne contrôle rien.
 - Fixer la ligne de base des métriques **avant** de commencer.
 - Point hebdomadaire de 30 minutes : frictions, faux positifs des hooks, idées.
 
@@ -30,7 +37,8 @@ sont remplis.
 ### Vague 2 : équipe
 
 - Un `CLAUDE.md` par dépôt, partir de `exemples/` pour la stack.
-- Brancher les MCP utiles (`entreprise/mcp.json.exemple`) : tickets, Sentry, SonarQube.
+- Brancher les MCP utiles (`entreprise/mcp.json.exemple`) : Sentry, SonarQube, et l'accès aux tickets là où la vague 1
+  s'en est passée.
 - Rendre systématique la revue locale (`/revue-locale`) avant chaque push.
 - Formation de 2 demi-journées par équipe (voir ci-dessous).
 

@@ -12,8 +12,11 @@ Applique d'abord `.claude/skills/us/commun.md`. Détail : `docs/workflow/etape-4
 ## 1. Surveiller
 - GitHub : `gh pr checks <n> --watch`, puis `gh run view <id> --log-failed`.
 - GitLab : `glab ci status`, puis `glab ci trace <job>` sur le job en échec.
-Vert sur le dernier commit → ligne dans **Suivi**, rappelle que la suite est le **test manuel du dev** (4.3), puis
-`/mr --ready`. Fin.
+Vert sur le dernier commit → ligne de suivi (`commun.md`, « Suivi écrit après un push »). Lancée seule : ligne
+dans **Suivi**, qui reste dans l'arbre et part avec le push de `/mr --ready` ; rappelle que la suite est le **test
+manuel du dev** (4.3), puis `/mr --ready`. Lancée par `/mr --ready` ou `/remarques` : plus aucun push n'est
+prévu, la ligne va dans la rubrique « Suivi après le dernier push » de la description de MR, pas dans le plan ;
+rends-leur la main pour la demande de revue. Fin.
 
 ## 2. Diagnostiquer (rouge)
 Lis le journal de l'étape qui échoue **avant** toute correction. Une correction au hasard relancée trois fois n'est
@@ -32,6 +35,7 @@ pas un diagnostic. Classe la cause :
 - Correction par l'agent `correcteur` neuf ; si elle touche la logique : mutation **et contre-revue** par un
   `verificateur` neuf, limitée à la correction ; vérification locale ciblée ; commit qui dit pourquoi, plus le
   commit du suivi du plan (`commun.md`).
-- ⏸ **Accord avant chaque push.** Puis retour en 1.
+- ⏸ **Accord avant chaque push** (correction et suivi ensemble). Puis retour en 1 : la CI de ce push est surveillée
+  à son tour.
 - Après 2 tours encore rouges : ⏸ état des lieux au dev — étape qui échoue, causes écartées, essais faits.
 Chaque tour est noté dans **Suivi**.

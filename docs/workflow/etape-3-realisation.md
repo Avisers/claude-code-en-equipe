@@ -280,7 +280,7 @@ Skills : `/incident` (diagnostic depuis Sentry) puis `/hotfix`.
 | Étape | Workflow de base | Correctif urgent |
 |---|---|---|
 | 1. Cadrage | US Ready, DoR | Le symptôme, l'impact et le comportement attendu, écrits dans le ticket ; pas de DoR |
-| 2. Conception | Plan complet, revue indépendante | Plan court (cause démontrée, correctif minimal, zones touchées) dans `docs/us/<CLE>/plan.md` ; revue du plan facultative, obligatoire si le risque est élevé ; ⏸ validation du dev |
+| 2. Conception | Plan complet, revue indépendante | Plan court (cause démontrée, correctif minimal, zones touchées) dans `docs/us/<CLE>[-<SOUS-CLE>]/plan.md` ; revue du plan facultative, obligatoire si le risque est élevé ; ⏸ validation du dev |
 | 3.1 Filet | Si code existant touché | **Obligatoire** : un filet sur le voisinage si la zone n'a pas de tests, commité seul, puis un test qui reproduit le bug (rouge sur la version de prod) |
 | 3.2 Coder | Selon le mode choisi | Toujours en TDD : le test du bug d'abord ; le plus petit diff qui le fait passer |
 | Mutation | Sur le diff | **Obligatoire** sur la ligne corrigée |

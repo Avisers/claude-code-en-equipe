@@ -139,7 +139,7 @@ cat > CLAUDE.md <<'EOF'
 
 ## Workflow
 - Chaque ticket suit `docs/workflow/README.md` : `/us <CLE>` enchaîne tout, ou une skill par étape.
-- Le plan validé vit dans `docs/us/<CLE>/plan.md` ; DoR, checklists et règles de revue dans `.claude/skills/`.
+- Le plan validé vit dans `docs/us/<CLE>[-<SOUS-CLE>]/plan.md` ; DoR, checklists et règles de revue dans `.claude/skills/`.
 - Branche de base : `main` · Branche de prod pour les correctifs urgents : `main`.
 - Isolation d'une US : `worktree` (un dossier par US, à côté du dépôt).
 - Les tickets sont des fichiers `tickets/<CLE>.md` (pas de Jira ni de forge) : lis le fichier de la clé.

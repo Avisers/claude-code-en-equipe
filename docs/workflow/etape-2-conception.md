@@ -47,7 +47,12 @@ Comme la DoR, ces éléments ne sont pas réécrits à chaque US.
 
 ### Branche
 
-- Créée depuis la branche de base **à jour** ; son nom porte la clé de l'US.
+- Créée depuis la branche de base **à jour** ; son nom suit la convention
+  `<trigramme>/<type>/<CLE>[-<SOUS-CLE>]-<titre>` ([../conventions-git.md](../conventions-git.md)) et porte donc la
+  clé de l'US. `/conception` le construit avec `/branche`, jamais à la main.
+- À sa création, `/branche` y écrit la fiche du ticket, `docs/us/<CLE>[-<SOUS-CLE>]/ticket.md` : le ticket lu une fois au début
+  du workflow (clé, sous-clé, type, CA/RG, liens, fichiers fournis), que les étapes suivantes lisent au lieu de
+  rappeler Jira, GitLab ou GitHub. Elle enregistre aussi les clés du ticket pour le hook `commit-msg`.
 - Si une autre US en cours touche la même zone : le voir maintenant, et décider de l'ordre ou d'une base commune.
 - Si la branche existe déjà (reprise) : la resynchroniser avec la base avant de planifier, sinon le plan décrit un
   code qui n'existe plus.
@@ -71,7 +76,7 @@ faudra intervenir. Sinon, l'exploration n'est pas finie.
 | **Qui** | IA (propose, variantes chiffrées), dev (tranche), lead ou équipe si choix structurant, PO si question métier |
 
 Le plan se construit à deux à partir de l'exploration. **Aucun fichier du dépôt n'est modifié** pendant toute
-l'étape 2, hormis le plan lui-même (`docs/us/<CLE>/plan.md`).
+l'étape 2, hormis le plan lui-même (`docs/us/<CLE>[-<SOUS-CLE>]/plan.md`).
 
 ### Contenu du plan
 
@@ -145,7 +150,10 @@ Pour chaque zone existante touchée : les tests qui la couvrent déjà, et ce qu
 | **TDD** | Règles de gestion précises avec exemples, correction d'anomalie, calcul, logique à cas limites |
 | **Test-après** | Intégration visuelle, câblage, exploration d'une API ou d'une bibliothèque mal connue |
 
-L'IA recommande, le dev choisit et nomme le mode ; un « ok » n'est pas un choix. Le mode peut différer d'une
+Le mode par défaut se fixe à l'installation dans `CLAUDE.md` (« Mode de test par défaut ») : `tdd` ou `test-après`
+s'applique à toute l'US sans question, le dev pouvant en changer une partie à la validation du plan ; `auto`
+(valeur par défaut) recommande TDD pour un risque moyen ou élevé ou un module critique (paiement, droits,
+données, calcul). En `auto`, l'IA recommande, le dev choisit et nomme le mode ; un « ok » n'est pas un choix. Le mode peut différer d'une
 partie à l'autre de l'US. Les deux modes gardent la même exigence de preuve par mutation.
 
 ## Exemple de plan rempli
@@ -261,7 +269,7 @@ Avant de dire oui, il doit pouvoir répondre :
 
 Issues :
 
-- **Oui** → étape 3 (Réalisation). Le plan validé est conservé sur la branche, dans `docs/us/<CLE>/plan.md`, et commité seul.
+- **Oui** → étape 3 (Réalisation). Le plan validé est conservé sur la branche, dans `docs/us/<CLE>[-<SOUS-CLE>]/plan.md`, avec sa fiche ticket, et commité sans code.
 - **Non** → retour au plan avec les remarques.
 - **Question métier** → retour au PO (étape 1).
 - **Trop gros** → proposition de découpage ; l'US revient en affinage.
@@ -306,10 +314,10 @@ Ils servent en rétrospective à faire évoluer le gabarit et la checklist, pas 
 ## Dans le kit
 
 - `/conception <CLE>` : 2.1 à 2.3. Crée ou resynchronise la branche, explore et cite l'existant, rédige
-  `docs/us/<CLE>/plan.md` d'après le gabarit `.claude/skills/conception/plan.md`, applique les niveaux de risque et
+  `docs/us/<CLE>[-<SOUS-CLE>]/plan.md` d'après le gabarit `.claude/skills/conception/plan.md`, applique les niveaux de risque et
   le seuil de conception collective de `.claude/skills/conception/seuils.md`. ⏸ sur le mode de test et sur tout
   choix structurant.
 - `/revue-plan <CLE>` : 2.4. Revue par l'agent `relecteur-plan`, neuf, avec la checklist
-  `.claude/skills/revue-plan/checklist.md` ; 2 tours au plus ; ⏸ validation du dev, puis commit du plan seul.
+  `.claude/skills/revue-plan/checklist.md` ; 2 tours au plus ; ⏸ validation du dev, puis commit du plan et de sa fiche ticket, sans code.
 - Un écart découvert à l'étape 3 relance `/conception <CLE> --ecart` : mise à jour du plan, puis `/revue-plan` si
   l'approche, le risque ou le contrat change.

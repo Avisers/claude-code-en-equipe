@@ -34,7 +34,7 @@ digraph e3 {
     label="3.4 Faire relire et corriger — un regard neuf trouve-t-il un défaut ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
     rl    [label="Revue de code locale\npar un agent neuf"];
     pts   [label="Points ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
-    corr  [label="Correction (agent neuf)\nlogique touchée → mutation + contre-revue\nre-vérif ciblée · ≤ 2 tours, puis ⏸ dev"];
+    corr  [label="⏸ Le dev tranche chaque point\nCorrection (agent neuf)\nlogique touchée → mutation + contre-revue\nre-vérif ciblée · ≤ 2 tours, puis ⏸ dev"];
     vert  [label="⏸ Tout vert ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
   }
 
