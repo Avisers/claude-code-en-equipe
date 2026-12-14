@@ -8,10 +8,11 @@
 - Stack : <langage, framework et versions exactes>
 - Lancer le projet : `<commande>` · Tests : `<commande>` · Lint : `<commande>`
 - Types : `<commande>` · Architecture : `<commande ou « sans objet »>` · Mutation : `<outil ou « à la main »>`
+- Mode de test par défaut : `<auto | tdd | test-après>` (`auto` si absent : l'IA recommande par partie selon le risque)
 
 ## Workflow
 - Chaque ticket suit `docs/workflow/README.md` : `/us <CLE>` enchaîne tout, ou une skill par étape.
-- Le plan validé vit dans `docs/us/<CLE>/plan.md` ; DoR, checklists et règles de revue dans `.claude/skills/`.
+- Le plan validé vit dans `docs/us/<CLE>[-<SOUS-CLE>]/plan.md` ; DoR, checklists et règles de revue dans `.claude/skills/`.
 - Branche de base : `<main>` · Branche de prod pour les correctifs urgents : `<tag ou branche>`.
 - Isolation d'une US : `<branche>` (`git switch -c` dans ce dossier) ou `<worktree>` (un dossier par US, à côté du dépôt).
 

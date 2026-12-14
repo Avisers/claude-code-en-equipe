@@ -1,13 +1,13 @@
 # Gabarit de plan technique
 
-Copié par `/conception` dans `docs/us/<CLE>/plan.md`, sur la branche de l'US. Rubriques toujours dans cet ordre.
+Copié par `/conception` dans `docs/us/<CLE>[-<SOUS-CLE>]/plan.md`, sur la branche de l'US. Rubriques toujours dans cet ordre.
 Exemple rempli : `docs/workflow/etape-2-conception.md`, « Exemple de plan rempli ».
 
 ```markdown
 # Plan — <CLE> <titre de l'US>
 
 - **US** : <lien du ticket>
-- **Branche** : <type/CLE-slug>
+- **Branche** : <trigramme>/<type>/<CLE>[-<SOUS-CLE>]-<titre>
 - **Statut** : brouillon | à relire | validé
 - **Niveau de risque** : faible | moyen | élevé — <raison>
 - **Mode de test** : TDD | test-après | mixte (<partie> : <mode>) — choisi par <dev>

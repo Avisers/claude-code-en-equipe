@@ -1,21 +1,21 @@
 ---
 name: revue-plan
-description: Étape 2.4 du workflow d'une US — faire relire le plan docs/us/<CLE>/plan.md par l'agent relecteur-plan, neuf et indépendant, corriger en 2 tours au plus, puis faire valider le plan par le dev et le commiter seul.
+description: Étape 2.4 du workflow d'une US — faire relire le plan docs/us/<CLE>[-<SOUS-CLE>]/plan.md par l'agent relecteur-plan, neuf et indépendant, corriger en 2 tours au plus, puis faire valider le plan par le dev et le commiter seul.
 argument-hint: "<PROJ-123 | #12> (vide : clé tirée du nom de branche)"
 disable-model-invocation: true
-allowed-tools: Read, Grep, Glob, Edit, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(glab issue view:*), Bash(gh issue view:*)
+allowed-tools: Read, Grep, Glob, Edit, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*)
 ---
 Arguments : $ARGUMENTS
 
 Applique d'abord `.claude/skills/us/commun.md`. Détail : `docs/workflow/etape-2-conception.md`, section 2.4.
 
 ## 1. Préparer
-- Lis le plan ; s'il manque, propose `/conception`. Lis l'US (CA, RG).
+- Lis le plan ; s'il manque, propose `/conception`. Lis l'US (CA, RG) dans la fiche `docs/us/<CLE>[-<SOUS-CLE>]/ticket.md`.
 - Profondeur selon le niveau de risque du plan : faible → revue légère (couverture CA/RG, affirmations sur
   l'existant) ; moyen ou élevé → checklist complète.
 
 ## 2. Revue indépendante
-Lance l'agent `relecteur-plan`, **neuf**, avec seulement : le texte de l'US, le chemin du plan, la checklist
+Lance l'agent `relecteur-plan`, **neuf**, avec seulement : le chemin de la fiche ticket (l'US), le chemin du plan, la checklist
 `.claude/skills/revue-plan/checklist.md`. Ne lui transmets ni ton raisonnement ni tes conclusions, et dis-lui de
 lire le plan sans ses rubriques « Revue du plan » et « Suivi ».
 
@@ -38,7 +38,7 @@ Montre le plan et les points de revue. Avant qu'il valide, rappelle-lui les troi
 
 Si le risque est **élevé**, l'avis du lead est requis avant la validation : demande-le.
 
-Issues : **oui** → statut `validé`, commit du plan seul
+Issues : **oui** → statut `validé`, commit du plan et de sa fiche ticket, sans code
 (`docs(<CLE>): plan technique`), ligne dans **Suivi**, puis propose `/filet` (code existant touché) ou
 `/realisation`. **Non** → retour au plan avec les remarques. **Question métier** → PO. **Trop gros** →
 découpage proposé, l'US revient en affinage.

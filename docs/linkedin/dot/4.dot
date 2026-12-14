@@ -1,0 +1,5 @@
+digraph{graph[rankdir=TB,bgcolor="transparent",fontname="Noto Sans",nodesep=0.5,ranksep=0.5,splines=spline,pad=0.2];node[fontname="Noto Sans",fontsize=30,color="#1E1E1E",penwidth=2.4,shape=box,style="rounded,filled",fillcolor="#ACA6F8",margin="0.35,0.2"];edge[fontname="Noto Sans",fontsize=24,color="#1E1E1E",penwidth=2,arrowsize=1.1]; p[label="Push · MR en draft"];ci[label="CI
+verte ?",shape=diamond,fillcolor="#86B7FF",margin="0.05,0.05"];d[label="Diagnostic
+jamais affaiblir",fillcolor="#FFFFFF"];m[label="Tests manuels
+du dev"];k[label="⏸ OK ?",shape=diamond,fillcolor="#F9B2AC",margin="0.05,0.05"];r[label="⏸ MR passée
+en Ready",fillcolor="#FFDD33"];p->ci;ci->d[label=" non"];d->ci[constraint=false];ci->m[label=" oui"];m->k;k->r[label=" oui"]}

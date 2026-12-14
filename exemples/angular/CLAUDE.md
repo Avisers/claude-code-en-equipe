@@ -4,6 +4,7 @@
 - Stack : Angular 20, composants standalone, signals, TypeScript strict.
 - Lancer : `ng serve` · Tests : `ng test` · Lint : `ng lint` · Build : `ng build`
 - Types : `npx tsc --noEmit -p tsconfig.app.json` · Mutation : `npx stryker run --mutate "<fichiers du diff>"` si `@stryker-mutator/core` est installé, sinon à la main
+- Mode de test par défaut : `auto` (TDD recommandé si risque moyen ou élevé ou module critique ; `tdd` ou `test-après` pour l'imposer)
 
 ## Conventions
 - Composants standalone uniquement ; pas de nouveau `NgModule`.

@@ -9,26 +9,26 @@ digraph e4 {
   subgraph cluster_a {
     label="4.1 Publier — le relecteur aura-t-il tout pour juger ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
     com  [label="Commits lisibles dans l'ordre\nfilet · code · fichiers générés à part"];
-    mr   [label="Push · MR en DRAFT\ndescription : besoin · CA/RG → tests · captures\nrisque · déploiement · vérifié à la main"];
+    mr   [label="⏸ Push · MR en DRAFT\ndescription : besoin · CA/RG → tests · captures\nrisque · déploiement · vérifié à la main"];
     tic  [label="Ticket « en revue »\nlié à la MR"];
   }
   subgraph cluster_b {
     label="4.2 Faire passer la CI — ça passe ailleurs que sur mon poste ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
     ci   [label="Pipeline\nvert ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
-    diag [label="Diagnostic : code · local≠CI\ntest instable · infrastructure\n→ correction · push\njamais affaiblir · ≤ 2 tours, puis ⏸ dev"];
+    diag [label="Diagnostic : code · local≠CI\ntest instable · infrastructure\n→ correction · ⏸ push\njamais affaiblir · ≤ 2 tours, puis ⏸ dev"];
   }
   subgraph cluster_c {
     label="4.3 Tester à la main — ça marche pour un utilisateur ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
     man  [label="Tests manuels du dev\nchaque CA · erreurs · vide · droits\nmobile · écrans voisins"];
     ok   [label="⏸ OK pour\nle dev ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
-    petit[label="Petit défaut\n→ correction directe\n→ push, retour en 4.2", fillcolor="#FFFFFF"];
-    ready[label="MR passée en READY\npar le dev"];
+    petit[label="Petit défaut → correction directe\ntests manuels refaits si écran changé\n⏸ push → CI (4.2) → retour en 4.3", fillcolor="#FFFFFF"];
+    ready[label="Suivi en attente : ⏸ push\nCI surveillée jusqu'au vert\n(sans suivi : ni push ni CI)\n⏸ MR passée en READY par le dev"];
   }
   subgraph cluster_d {
     label="4.4 Faire relire et fusionner — un humain l'accepte-t-il ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
     rev  [label="⏸ Revue humaine du lead\nd'abord la description\npuis le diff selon le risque"];
     rem  [label="Remarques ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
-    corr [label="Répondre à chaque remarque\ncorriger · push · CI verte\ntests manuels si écran changé\nnouvelle demande de revue"];
+    corr [label="Répondre à chaque remarque\ncorriger · re-vérifier\n⏸ validation visuelle du parcours\n⏸ un seul push · CI surveillée\nnouvelle demande de revue"];
     app  [label="⏸ Approbation\nbranche à jour · merge\nticket à l'état suivant"];
   }
 

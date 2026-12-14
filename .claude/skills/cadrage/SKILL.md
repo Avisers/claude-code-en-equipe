@@ -13,7 +13,8 @@ Tu **assistes** le cadrage : tu ne décides pas du besoin, et tu ne modifies auc
 produis devient une **question au PO** ou une **proposition à valider**, jamais une règle inscrite en silence.
 
 ## 1. Comprendre
-- Lis le ticket s'il existe, sinon pars du texte fourni.
+- Lis le ticket s'il existe (fiche `docs/us/<CLE>[-<SOUS-CLE>]/ticket.md`, sinon la source : `commun.md`, « Lire le ticket »),
+  sinon pars du texte fourni. Tu n'écris pas la fiche : `/branche` la crée à partir de l'US publiée.
 - Remonte au problème : qui est gêné, quand, ce que ça coûte aujourd'hui. Si le besoin est formulé comme une
   solution (« ajouter un bouton »), dis-le.
 - Confronte au code et à `docs/adr/` : comportement actuel, règle déjà implémentée ailleurs, fonction existante
