@@ -5,6 +5,8 @@ versionnement [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [2.1.0] - 2026-12-14
+
 ### Ajouté
 
 - Convention de branche et de commit (`docs/conventions-git.md`) : `<trigramme>/<type>/<CLE>[-<SOUS-CLE>]-<titre>` et `<type>(<CLE>): <titre>` suivi d'une description ; script `convention-git.sh`, skill `/branche`, hook git `commit-msg` (`.githooks/`), contrôle du nom dans `garde-branche.sh` (`CLAUDE_CONVENTION_BRANCHE=1`) ; skills alignées.
