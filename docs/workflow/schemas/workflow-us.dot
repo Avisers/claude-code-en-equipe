@@ -53,6 +53,7 @@ digraph workflow_us {
     reverif  [label="Re-vérif ciblée"];
     vert     [label="⏸ Tout\nvert ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
     ret2 [label="↩ Plan, étape 2", shape=box, style="rounded,filled,dashed", fillcolor="#FFFFFF", color="#555555", fontsize=12, margin="0.15,0.06"];
+    ret_pt [label="↩ Point qui échoue\n(filet · code · vérifs · revue)", shape=box, style="rounded,filled,dashed", fillcolor="#FFFFFF", color="#555555", fontsize=12, margin="0.15,0.06"];
     vers4 [label="Étape 4 ▶", shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#1E1E1E", fontsize=13, margin="0.2,0.08"];
   }
 
@@ -63,26 +64,29 @@ digraph workflow_us {
     fix_ci   [label="Diagnostic\ncorrection · push"];
     manuel   [label="Tests manuels\ndu dev"];
     dev_ok   [label="⏸ OK pour\nle dev ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
-    ready    [label="MR en READY\nrelecteur assigné"];
+    ready    [label="Suivi en attente : ⏸ push\nCI surveillée jusqu'au vert\n⏸ MR en READY\nrelecteur assigné"];
     lead     [label="⏸ Revue humaine\ndu lead", fillcolor="#F9B2AC"];
     approuve [label="⏸ Approuvée ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
-    fix_lead [label="Corriger · push · CI\n(+ tests manuels\nsi écran changé)"];
+    fix_lead [label="Corriger les retours\nre-vérif ciblée"];
+    vis_lead [label="⏸ Validation visuelle\ndu parcours (dev)", fillcolor="#F9B2AC"];
+    push_lead[label="⏸ Un seul push\ncorrections + suivi\nCI surveillée jusqu'au vert"];
     merge    [label="Merge", fillcolor="#FFDD33"];
+    direct   [label="Petit défaut :\ncorrection directe\ntests manuels si écran changé\n⏸ push"];
     ret3 [label="↩ Code, étape 3", shape=box, style="rounded,filled,dashed", fillcolor="#FFFFFF", color="#555555", fontsize=12, margin="0.15,0.06"];
   }
 
   // 1. Cadrage
   besoin -> us -> affinage -> dor_ok;
   dor_def -> affinage [style=dashed, arrowhead=none, color="#9A9A9A"];
-  dor_ok -> us       [xlabel="non : retour PO\nou découpage", constraint=false];
+  dor_ok -> us       [label="non : retour PO\nou découpage", constraint=false];
   dor_ok -> planning [label=" oui"];
   planning -> vers2;
 
   // 2. Conception
   branche -> plan -> mode -> revue_plan -> plan_pts;
-  plan_pts -> plan    [xlabel="oui : corrections\n≤ 2 tours", constraint=false];
+  plan_pts -> plan    [label="oui : corrections\n≤ 2 tours", constraint=false];
   plan_pts -> plan_ok [label=" non"];
-  plan_ok -> plan     [xlabel="non", constraint=false];
+  plan_ok -> plan     [label="non", constraint=false];
   plan_ok -> ret1 [label=" ambiguïté\n métier", style=dashed];
   plan_ok -> vers3 [label=" oui"];
 
@@ -90,9 +94,9 @@ digraph workflow_us {
   existant -> filet [label=" oui"];
   existant -> code  [label=" non"];
   filet -> code;
-  code -> ret2 [xlabel="cas oublié /\nimpossibilité", style=dashed];
+  code -> ret2 [label="cas oublié /\nimpossibilité", style=dashed];
   code -> mutation -> fake;
-  fake -> code      [xlabel="oui : test fake,\nréécrire", constraint=false];
+  fake -> code      [label="oui : test fake,\nréécrire", constraint=false];
   fake -> tests     [label=" non"];
   tests -> checks -> revue_loc -> loc_pts;
   loc_pts -> corr   [label=" oui"];
@@ -101,21 +105,24 @@ digraph workflow_us {
   logique -> mut2   [label=" oui"];
   logique -> reverif[label=" non"];
   mut2 -> reverif;
-  reverif -> loc_pts[xlabel="≤ 2 tours,\npuis ⏸ humain", constraint=false];
-  vert -> code      [xlabel="non : retour au\npoint qui échoue", constraint=false];
+  reverif -> loc_pts[label="≤ 2 tours,\npuis ⏸ humain", constraint=false];
+  vert -> ret_pt    [label="non", style=dashed];
   vert -> vers4 [label=" oui"];
 
   // 4. Revue
   push -> ci;
   ci -> fix_ci      [label=" non"];
-  fix_ci -> ci      [xlabel="≤ 2 tours", constraint=false];
+  fix_ci -> ci      [label="≤ 2 tours", constraint=false];
   ci -> manuel      [label=" oui"];
   manuel -> dev_ok;
-  dev_ok -> ret3 [xlabel="non", style=dashed];
+  dev_ok -> ret3 [label=" anomalie", style=dashed];
+  dev_ok -> direct  [label=" petit défaut"];
+  direct -> ci      [constraint=false];
   dev_ok -> ready   [label=" oui"];
   ready -> lead -> approuve;
   approuve -> fix_lead [label=" non"];
-  fix_lead -> lead  [xlabel="nouvelle\ndemande", constraint=false];
+  fix_lead -> vis_lead -> push_lead;
+  push_lead -> lead [label="nouvelle demande\nde revue", constraint=false];
   approuve -> merge [label=" oui"];
 
   // Légende
