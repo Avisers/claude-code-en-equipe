@@ -1,0 +1,139 @@
+digraph workflow_us {
+  graph [rankdir=TB, bgcolor="#F1F1F1", fontname="Noto Sans", fontsize=24, pad=0.6, nodesep=0.5, ranksep=0.45, splines=spline, newrank=true, labelloc=t, labeljust=l,
+         label="Workflow d'une US de bout en bout — skills appelées et arrêts ⏸ (/us enchaîne tout)\n "];
+  node [fontname="Noto Sans", fontsize=15, color="#1E1E1E", penwidth=1.6, shape=box, style="rounded,filled", fillcolor="#ACA6F8", margin="0.25,0.14"];
+  edge [fontname="Noto Sans", fontsize=12, color="#1E1E1E", penwidth=1.2, arrowsize=0.7];
+
+  // Sources : .claude/skills/*/SKILL.md, .claude/skills/us/commun.md, docs/workflow/*.md
+  // jaune : entrée / sortie · violet : action ou skill · bleu : contrôle automatique
+  // rose : décision humaine ⏸ · blanc : retour à une étape précédente
+
+  deb [group=g, label="▶ /us <CLE> · URL · #12\nou /us \"description + fichiers\"\n(chaque skill se lance aussi seule)", fillcolor="#FFDD33"];
+
+  subgraph cluster_1 {
+    label="1. Ticket et cadrage — que veut-on ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=17;
+    tic   [group=g, label="Ticket lu une seule fois\nfiche docs/us/<CLE>[-<SOUS-CLE>]/ticket.md\nsinon la source : Jira · GitLab · GitHub\n(API facultative) ou texte + fichiers\n⏸ clé et type demandés s'ils manquent"];
+    rep   [group=g, label="Point de reprise annoncé\nbranche · plan.md · Suivi"];
+    pret  [group=g, label="CA/RG numérotés\net US Ready ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    cad   [group=g, label="/cadrage\nCA en Étant donné / Quand / Alors\nRG avec exemples chiffrés\n≤ 5 questions au PO · découpage vertical\nDoR préparée, jamais cochée par l'IA\n⏸ ticket publié après accord"];
+    r_dor [label="◀ Retour PO : réponses,\ndécoupage, dérogation écrite", fillcolor="#FFFFFF"];
+    dor   [group=g, label="⏸ DoR constatée\npar l'équipe ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+    prete [group=g, label="US Ready\nréalisable sans question de fond\ntient dans un sprint"];
+  }
+
+  subgraph cluster_2 {
+    label="2. Conception — comment, et comment le prouver ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=17;
+    plan  [group=g, label="/conception → plan.md\nbranche créée (/branche) · fiche ticket écrite\ncode exploré, cité fichier:ligne\nmatrice CA/RG → tests · risque · zones à figer\n⏸ le dev tranche variante et mode de test\n(écrits dans le plan)"];
+    rplan [group=g, label="/revue-plan\nagent relecteur-plan neuf · checklist\nplan corrigé, 2 tours au plus"];
+    val   [group=g, label="⏸ Plan validé\npar le dev ?\n(+ lead si risque élevé)", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+    cplan [group=g, label="Commit du plan et de la fiche\nsans code · docs(<CLE>): plan technique"];
+  }
+
+  subgraph cluster_3 {
+    label="3. Réalisation — le code fait-il ce que dit l'US ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=17;
+    exist [group=g, label="Code existant\ntouché ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    filet [group=g, label="/filet\ntests du comportement actuel · verts\nprouvés par /mutation · commit seul"];
+    real  [group=g, label="/realisation\nTDD : rouge → vert → refactor\nou test-après depuis la matrice\n/mutation sur le diff"];
+    verif [group=g, label="/verif\nbranche à jour · lint · types · archi · suite\nnavigateur si l'écran change\n⏸ diff relu par le dev"];
+    rloc  [group=g, label="/revue-locale\nagent verificateur neuf\n+ relecteur-securite et /revue-securite\nsi zone sensible"];
+    pts   [group=g, label="Points ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    corr  [label="⏸ Le dev tranche chaque point\nagent correcteur neuf\nlogique touchée : mutation + contre-revue\nre-vérification ciblée\n2 tours au plus, puis ⏸ état des lieux"];
+    vert  [group=g, label="⏸ Tout vert ?\n(risque élevé :\n/mutation rejouée)", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+  }
+
+  subgraph cluster_4 {
+    label="4. Revue — un humain l'accepte-t-il ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=17;
+    mr    [group=g, label="/mr\ncommits relus · suivi du plan commité à part\ndescription : CA/RG → tests réels\n⏸ un push · MR/PR en Draft\nticket « en revue »"];
+    ci    [group=g, label="/ci\nCI verte ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    cifix [label="Journal lu, cause classée\ncode · local≠CI · instable · infra\nagent correcteur neuf · jamais affaiblir\n⏸ push · 2 tours, puis ⏸ état des lieux"];
+    man   [group=g, label="⏸ Tests manuels\ndu dev : OK ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+    petit [label="Petit défaut : correction directe\ntests manuels refaits si écran changé\n⏸ push → /ci"];
+    ready [group=g, label="/mr --ready, lancé par le dev\nsuivi en attente : ⏸ push · CI surveillée\n(sans suivi : ni push ni CI)\n⏸ MR en Ready · relecteur assigné"];
+    lead  [group=g, label="⏸ Revue humaine\ndu lead : approuvée ?\n(/revue-pr côté relecteur)", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+    rem   [label="/remarques\n⏸ réponse à chaque remarque\nagent correcteur neuf · re-vérification\n⏸ validation visuelle du parcours\n⏸ un seul push (corrections + suivi)\nCI surveillée jusqu'au vert (/ci)\nréponses · nouvelle demande de revue"];
+  }
+
+  fin  [group=g, label="Merge par un humain\nbranche à jour · ticket à l'état suivant\n▶ Étape 5 — Validation (hors périmètre)", fillcolor="#FFDD33"];
+
+  // Retours
+  r_po   [label="◀ Question métier → PO (étape 1)\ntrop gros → découpage", fillcolor="#FFFFFF"];
+  r_ec   [label="◀ Cas oublié / impossibilité\n→ /conception --ecart (étape 2)\nquestion métier → PO", fillcolor="#FFFFFF"];
+  r_pt   [label="◀ Retour au point\nqui échoue (étape 3)", fillcolor="#FFFFFF"];
+  r_an   [label="◀ Anomalie → étape 3\ntest qui la reproduit, puis correction\nremarque de fond → /conception --ecart", fillcolor="#FFFFFF"];
+
+  subgraph cluster_5 {
+    label="Hors workflow de base — correctif urgent en production"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=17;
+    inc   [group=g, label="/incident\nSentry · hypothèses · test qui reproduit\n⏸ correctif : /hotfix (prod) ou /us", fillcolor="#FFDD33"];
+    hf1   [group=g, label="/hotfix 1 à 3\n⏸ branche hotfix depuis le tag de prod (/branche)\nplan court : cause démontrée, correctif minimal\n/revue-plan si risque élevé · ⏸ plan validé"];
+    hf2   [group=g, label="/hotfix 4 à 7\nfilet si zone sans tests · test rouge sur la prod\ncorrectif minimal en TDD · mutation obligatoire\n/verif · revue locale 1 tour · ⏸ tout vert"];
+    hf3   [group=g, label="/hotfix 8 et 9\n/mr vers la prod · ⏸ push · revue humaine\n⏸ backport (cherry-pick -x) · post-mortem /incident"];
+  }
+
+  subgraph cluster_leg {
+    label="Légende"; style="rounded,filled"; fillcolor="#FFFFFF"; color="#9A9A9A"; fontcolor="#444444"; fontsize=15;
+    node [fontsize=12, margin="0.15,0.08"];
+    l1 [label="Entrée / sortie", fillcolor="#FFDD33"];
+    l2 [label="Skill ou action"];
+    l3 [label="Contrôle\nautomatique", shape=diamond, fillcolor="#86B7FF", margin="0.02,0.02"];
+    l4 [label="⏸ Décision\nhumaine", shape=diamond, fillcolor="#F9B2AC", margin="0.02,0.02"];
+    l5 [label="◀ Retour en arrière", fillcolor="#FFFFFF"];
+    l6 [label="Partout : boucles automatiques ≤ 2 tours, puis ⏸\naccord avant tout push, MR, ticket, commentaire\nagents de revue et de correction toujours neufs\nsuivi du plan commité une fois par push", fillcolor="#FFFFFF", fontsize=11];
+    l1 -> l2 -> l3 -> l4 -> l5 -> l6 [style=invis];
+    { rank=same; l1; l2; l3; l4; l5; l6; }
+  }
+
+  // 1. Ticket et cadrage
+  deb -> tic -> rep -> pret;
+  pret -> cad [label=" non"];
+  cad -> dor;
+  dor -> r_dor [label=" non"];
+  r_dor:n -> cad:e [constraint=false];
+  pret:e -> prete:n [label=" oui : sans /cadrage", style=dashed];
+  dor -> prete [label=" oui"];
+  prete -> plan;
+
+  // 2. Conception
+  plan -> rplan -> val;
+  val -> plan [label=" non : remarques", constraint=false];
+  val -> r_po [label=" métier / trop gros", style=dashed];
+  val -> cplan [label=" oui"];
+
+  // 3. Réalisation
+  cplan -> exist;
+  exist -> filet [label=" oui"];
+  exist -> real [label=" non : code neuf"];
+  filet -> real;
+  real -> r_ec [label=" écart", style=dashed];
+  real -> verif -> rloc -> pts;
+  pts -> corr [label=" oui"];
+  corr -> rloc [label=" contre-revue", constraint=false];
+  pts -> vert [label=" non"];
+  vert -> r_pt [label=" non", style=dashed];
+  vert -> mr [label=" oui"];
+
+  // 4. Revue
+  mr -> ci;
+  ci -> cifix [label=" non"];
+  cifix -> ci [constraint=false];
+  ci -> man [label=" oui"];
+  man -> petit [label=" petit défaut"];
+  petit -> ci [constraint=false];
+  man -> r_an [label=" anomalie", style=dashed];
+  man -> ready [label=" oui"];
+  ready -> lead;
+  lead:s -> rem:n [label=" remarques"];
+  rem:e -> lead:e [label=" CI verte :\n nouvelle demande", constraint=false];
+  rem -> r_an [label=" fond", style=dashed];
+  lead:w -> fin [label="approuvée "];
+
+  // Hotfix
+  fin -> inc [style=invis];
+  inc -> hf1 -> hf2 -> hf3;
+
+  // Disposition : une colonne par étape
+  { rank=same; dor; r_dor; }
+  { rank=same; pts; corr; }
+  { rank=same; ci; cifix; }
+  { rank=same; man; petit; }
+  hf3 -> l1 [style=invis];
+}

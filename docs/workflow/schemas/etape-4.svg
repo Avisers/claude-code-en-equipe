@@ -53,7 +53,7 @@
 <g id="node3" class="node">
 <title>mr</title>
 <path fill="#aca6f8" stroke="#1e1e1e" stroke-width="1.6" d="M626.62,-1130.34C626.62,-1130.34 297.38,-1130.34 297.38,-1130.34 291.38,-1130.34 285.38,-1124.34 285.38,-1118.34 285.38,-1118.34 285.38,-1071.93 285.38,-1071.93 285.38,-1065.93 291.38,-1059.93 297.38,-1059.93 297.38,-1059.93 626.62,-1059.93 626.62,-1059.93 632.62,-1059.93 638.62,-1065.93 638.62,-1071.93 638.62,-1071.93 638.62,-1118.34 638.62,-1118.34 638.62,-1124.34 632.62,-1130.34 626.62,-1130.34"/>
-<text xml:space="preserve" text-anchor="middle" x="462" y="-1106.01" font-family="Noto Sans" font-size="15.00">Push · MR en DRAFT</text>
+<text xml:space="preserve" text-anchor="middle" x="462" y="-1106.01" font-family="Noto Sans" font-size="15.00">⏸ Push · MR en DRAFT</text>
 <text xml:space="preserve" text-anchor="middle" x="462" y="-1090.26" font-family="Noto Sans" font-size="15.00">description : besoin · CA/RG → tests · captures</text>
 <text xml:space="preserve" text-anchor="middle" x="462" y="-1071.51" font-family="Noto Sans" font-size="15.00">risque · déploiement · vérifié à la main</text>
 </g>
@@ -95,7 +95,7 @@
 <path fill="#aca6f8" stroke="#1e1e1e" stroke-width="1.6" d="M861.62,-917.77C861.62,-917.77 604.38,-917.77 604.38,-917.77 598.38,-917.77 592.38,-911.77 592.38,-905.77 592.38,-905.77 592.38,-843.61 592.38,-843.61 592.38,-837.61 598.38,-831.61 604.38,-831.61 604.38,-831.61 861.62,-831.61 861.62,-831.61 867.62,-831.61 873.62,-837.61 873.62,-843.61 873.62,-843.61 873.62,-905.77 873.62,-905.77 873.62,-911.77 867.62,-917.77 861.62,-917.77"/>
 <text xml:space="preserve" text-anchor="middle" x="733" y="-893.44" font-family="Noto Sans" font-size="15.00">Diagnostic : code · local≠CI</text>
 <text xml:space="preserve" text-anchor="middle" x="733" y="-877.69" font-family="Noto Sans" font-size="15.00">test instable · infrastructure</text>
-<text xml:space="preserve" text-anchor="middle" x="733" y="-861.94" font-family="Noto Sans" font-size="15.00">→ correction · push</text>
+<text xml:space="preserve" text-anchor="middle" x="733" y="-861.94" font-family="Noto Sans" font-size="15.00">→ correction · ⏸ push</text>
 <text xml:space="preserve" text-anchor="middle" x="733" y="-843.19" font-family="Noto Sans" font-size="15.00">jamais affaiblir · ≤ 2 tours, puis ⏸ dev</text>
 </g>
 <!-- ci&#45;&gt;diag -->

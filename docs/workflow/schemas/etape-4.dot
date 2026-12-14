@@ -9,13 +9,13 @@ digraph e4 {
   subgraph cluster_a {
     label="4.1 Publier — le relecteur aura-t-il tout pour juger ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
     com  [label="Commits lisibles dans l'ordre\nfilet · code · fichiers générés à part"];
-    mr   [label="Push · MR en DRAFT\ndescription : besoin · CA/RG → tests · captures\nrisque · déploiement · vérifié à la main"];
+    mr   [label="⏸ Push · MR en DRAFT\ndescription : besoin · CA/RG → tests · captures\nrisque · déploiement · vérifié à la main"];
     tic  [label="Ticket « en revue »\nlié à la MR"];
   }
   subgraph cluster_b {
     label="4.2 Faire passer la CI — ça passe ailleurs que sur mon poste ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
     ci   [label="Pipeline\nvert ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
-    diag [label="Diagnostic : code · local≠CI\ntest instable · infrastructure\n→ correction · push\njamais affaiblir · ≤ 2 tours, puis ⏸ dev"];
+    diag [label="Diagnostic : code · local≠CI\ntest instable · infrastructure\n→ correction · ⏸ push\njamais affaiblir · ≤ 2 tours, puis ⏸ dev"];
   }
   subgraph cluster_c {
     label="4.3 Tester à la main — ça marche pour un utilisateur ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
