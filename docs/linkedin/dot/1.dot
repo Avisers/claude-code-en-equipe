@@ -1,0 +1,4 @@
+digraph{graph[rankdir=TB,bgcolor="transparent",fontname="Noto Sans",nodesep=0.5,ranksep=0.5,splines=spline,pad=0.2];node[fontname="Noto Sans",fontsize=30,color="#1E1E1E",penwidth=2.4,shape=box,style="rounded,filled",fillcolor="#ACA6F8",margin="0.35,0.2"];edge[fontname="Noto Sans",fontsize=24,color="#1E1E1E",penwidth=2,arrowsize=1.1]; a[label="Jira · GitLab · GitHub",fillcolor="#FFFFFF"];b[label="Description
++ fichiers",fillcolor="#FFFFFF"];f[label="Fiche ticket
+versionnée"];s[label="Toutes les étapes
+lisent la fiche",fillcolor="#FFDD33"];a->f[label=" API"];b->f[label=" sans API"];f->s}
