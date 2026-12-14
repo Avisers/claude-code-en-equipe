@@ -150,7 +150,10 @@ Pour chaque zone existante touchée : les tests qui la couvrent déjà, et ce qu
 | **TDD** | Règles de gestion précises avec exemples, correction d'anomalie, calcul, logique à cas limites |
 | **Test-après** | Intégration visuelle, câblage, exploration d'une API ou d'une bibliothèque mal connue |
 
-L'IA recommande, le dev choisit et nomme le mode ; un « ok » n'est pas un choix. Le mode peut différer d'une
+Le mode par défaut se fixe à l'installation dans `CLAUDE.md` (« Mode de test par défaut ») : `tdd` ou `test-après`
+s'applique à toute l'US sans question, le dev pouvant en changer une partie à la validation du plan ; `auto`
+(valeur par défaut) recommande TDD pour un risque moyen ou élevé ou un module critique (paiement, droits,
+données, calcul). En `auto`, l'IA recommande, le dev choisit et nomme le mode ; un « ok » n'est pas un choix. Le mode peut différer d'une
 partie à l'autre de l'US. Les deux modes gardent la même exigence de preuve par mutation.
 
 ## Exemple de plan rempli

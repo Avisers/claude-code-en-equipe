@@ -50,9 +50,13 @@ La plus simple qui couvre les CA et RG l'emporte : rien pour un besoin que l'US 
   manuelle écrite.
 - **Zones à figer** : pour chaque zone existante touchée, les tests qui la couvrent et ce qui manque. Le manque
   devient le filet de `/filet`.
-- **Mode de test** : recommande TDD (règles précises, anomalie, calcul, cas limites) ou test-après (intégration
-  visuelle, câblage, exploration d'une API), éventuellement par partie de l'US. ⏸ **Le dev choisit** et nomme le
-  mode de chaque partie. Une réponse qui n'en nomme aucun (« ok », « continue », « comme tu veux ») n'est pas un
+- **Mode de test** : lis « Mode de test par défaut » dans `CLAUDE.md` (absent ou vide = `auto`).
+  - `tdd` ou `test-après` : applique ce mode à toute l'US et écris « mode par défaut du projet » dans le plan ; le
+    dev peut en changer une partie à la validation du plan. Pas de question supplémentaire.
+  - `auto` : recommande par partie de l'US : TDD pour un risque moyen ou élevé (`seuils.md`), un module critique
+    (paiement, droits, données, calcul), une règle précise, une anomalie ou des cas limites ; test-après pour
+    l'intégration visuelle, le câblage ou l'exploration d'une API. ⏸ **Le dev choisit** et nomme le
+    mode de chaque partie. Une réponse qui n'en nomme aucun (« ok », « continue », « comme tu veux ») n'est pas un
   choix : repose la question une fois, avec les deux options par partie. Si le dev délègue explicitement
   (« choisis pour moi »), applique ta recommandation et écris « recommandation de l'IA, choix délégué par le dev ».
   Note le choix et sa formulation dans le plan, jamais « choisi par le dev » s'il ne l'a pas nommé.
