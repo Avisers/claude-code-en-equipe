@@ -3,4 +3,5 @@
 
 # Local, non versionné
 .claude/journal/
+.mutation/
 .claude/branche-libre

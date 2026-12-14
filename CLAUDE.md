@@ -7,8 +7,17 @@
 - Rôle de l'application : <une phrase>
 - Stack : <langage, framework et versions exactes>
 - Lancer le projet : `<commande>` · Tests : `<commande>` · Lint : `<commande>`
+- Types : `<commande>` · Architecture : `<commande ou « sans objet »>` · Mutation : `<outil ou « à la main »>`
+
+## Workflow
+- Chaque ticket suit `docs/workflow/README.md` : `/us <CLE>` enchaîne tout, ou une skill par étape.
+- Le plan validé vit dans `docs/us/<CLE>/plan.md` ; DoR, checklists et règles de revue dans `.claude/skills/`.
+- Branche de base : `<main>` · Branche de prod pour les correctifs urgents : `<tag ou branche>`.
+- Isolation d'une US : `<branche>` (`git switch -c` dans ce dossier) ou `<worktree>` (un dossier par US, à côté du dépôt).
 
 ## Conventions
+- Git (`docs/conventions-git.md`) : branche `<trigramme>/<type>/<CLE>[-<SOUS-CLE>]-<titre>` construite par
+  `/branche` ; commit `<type>(<CLE>): <titre>`, ligne vide, puis la description. Hook git : `git config core.hooksPath .githooks`.
 - <nommage, structure des dossiers, style imposé>
 - Toute nouvelle fonctionnalité arrive avec ses tests.
 - Suivre le style du code existant plutôt que celui des exemples trouvés en ligne.

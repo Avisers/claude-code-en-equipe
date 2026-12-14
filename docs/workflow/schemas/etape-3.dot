@@ -1,0 +1,71 @@
+digraph e3 {
+  graph [rankdir=TB, bgcolor="#F1F1F1", fontname="Noto Sans", fontsize=22, pad=0.6, nodesep=0.5, ranksep=0.45, splines=spline, newrank=true, labelloc=t, labeljust=l,
+         label="Étape 3 — Réalisation, en quatre sous-étapes"];
+  node [fontname="Noto Sans", fontsize=15, color="#1E1E1E", penwidth=1.6, shape=box, style="rounded,filled", fillcolor="#ACA6F8", margin="0.25,0.14"];
+  edge [fontname="Noto Sans", fontsize=12, color="#1E1E1E", penwidth=1.2, arrowsize=0.7];
+
+  deb [label="◀ Plan validé (étape 2)", fillcolor="#FFDD33"];
+
+  subgraph cluster_a {
+    label="3.1 Poser le filet — saura-t-on si on casse l'existant ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
+    exist [label="Code existant\ntouché ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    filet [label="Tests du comportement ACTUEL\nsur les zones à figer → verts"];
+    mutf  [label="Mutation : le filet\nrougit-il ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    comf  [label="COMMIT SEUL du filet"];
+  }
+  subgraph cluster_b {
+    label="3.2 Coder et prouver — le code fait-il ce que dit l'US ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
+    mode  [label="Mode choisi ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    tdd   [label="TDD\nrouge (bonne raison) → code\n→ vert → refactor"];
+    apres [label="Test-après\ncode → tests depuis la matrice\n→ vert"];
+    ecart [label="Cas oublié /\nimpossibilité ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    mut   [label="Mutation sur le diff :\nchaque test rougit-il ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    fake  [label="Test factice\n→ réécrit, remuté"];
+    tests [label="Matrice couverte\nunitaires · intégration · non-régression\nE2E · visuel (captures ⏸ validées)"];
+  }
+  subgraph cluster_c {
+    label="3.3 Vérifier — tout passe, et le dev assume chaque ligne ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
+    sync  [label="Branche resynchronisée\navec la base"];
+    loc   [label="Vérifications locales\nlint · types · archi · suite", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    rouge [label="Trancher : bug du code\nou test devenu faux (CA/RG)\njamais affaiblir"];
+    dev   [label="Relecture du diff par le dev\nparasites · secrets · code mort"];
+  }
+  subgraph cluster_d {
+    label="3.4 Faire relire et corriger — un regard neuf trouve-t-il un défaut ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
+    rl    [label="Revue de code locale\npar un agent neuf"];
+    pts   [label="Points ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
+    corr  [label="Correction (agent neuf)\nlogique touchée → mutation + contre-revue\nre-vérif ciblée · ≤ 2 tours, puis ⏸ dev"];
+    vert  [label="⏸ Tout vert ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
+  }
+
+  plan [label="◀ Retour au plan\n(étape 2)", fillcolor="#FFFFFF"];
+  fin  [label="▶ Étape 4 — Revue", fillcolor="#FFDD33"];
+
+  deb -> exist;
+  exist -> filet [label=" oui"]; filet -> mutf;
+  mutf -> comf [label=" oui"];
+  mutf:e -> filet:e [xlabel=" non : renforcer", constraint=false, color="#666666"];
+  exist:e -> mode:e [xlabel=" non : code neuf", color="#666666"];
+  comf -> mode;
+  mode -> tdd [label=" TDD"]; mode -> apres [label=" après"];
+  tdd -> ecart; apres -> ecart;
+  ecart -> plan [label=" oui"];
+  ecart -> mut [label=" non"];
+  mut -> fake [label=" non"]; fake -> mut [constraint=false];
+  mut -> tests [label=" oui"];
+  tests -> sync -> loc;
+  loc -> rouge [label=" rouge"]; rouge -> loc [constraint=false];
+  loc -> dev [label=" vert"];
+  dev -> rl -> pts;
+  pts -> corr [label=" oui"]; corr -> rl [constraint=false];
+  pts -> vert [label=" non"];
+  vert -> fin [label=" oui"];
+  back [label="Retour au point qui échoue\n(3.1 à 3.4)", fillcolor="#FFFFFF"];
+  vert -> back [label=" non"];
+  { rank=same; vert; back; }
+
+  { rank=same; ecart; plan; }
+  { rank=same; mut; fake; }
+  { rank=same; loc; rouge; }
+  { rank=same; pts; corr; }
+}
