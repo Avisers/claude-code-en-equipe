@@ -82,6 +82,20 @@ Le détail, les fiches de chaque étape et les schémas sont dans [docs/workflow
 
 ### Dans un projet
 
+Depuis la racine de votre projet (dépôt git) :
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Avisers/claude-code-en-equipe/v2.1.0/outils/installer.sh) v2.1.0 symfony
+```
+
+Arguments : la version (tag, branche ou SHA) puis, en option, la stack dont prendre `CLAUDE.md`
+(`symfony`, `angular`, `dotnet`, `java-spring`, `python-fastapi`). Le script
+([outils/installer.sh](outils/installer.sh)) sauvegarde un `.claude/` existant, garde votre `CLAUDE.md`,
+active le hook git et complète `.gitignore` sans doublon : on peut le relancer. Lisez-le avant de l'exécuter.
+
+<details>
+<summary>Installation manuelle (ce que fait le script)</summary>
+
 ```bash
 # depuis la racine de votre projet
 VERSION=v2.1.0   # un tag publié ; pour tester une branche ou un SHA, voir ci-dessous
@@ -100,12 +114,13 @@ printf '.claude/journal/\n.mutation/\n.claude/branche-libre\n.claude/settings.lo
 rm -rf "$KIT"
 ```
 
+</details>
+
 Puis, dans `CLAUDE.md`, fixez le **mode de test par défaut** : `tdd`, `test-après` ou `auto` (valeur par
 défaut : l'IA recommande TDD pour un risque moyen ou élevé ou un module critique, le dev tranche à chaque US).
 
 Le tag fige la version : deux installations du même tag donnent les mêmes fichiers, quelle que soit la
-branche par défaut. Pour essayer une branche, `VERSION=<nom-de-branche>` suffit ; pour un SHA précis, remplacez
-le clone par `git clone https://github.com/Avisers/claude-code-en-equipe "$KIT" && git -C "$KIT" checkout <sha>`.
+branche par défaut. Pour essayer une branche ou un SHA, passez-le en premier argument du script.
 
 Puis remplissez `CLAUDE.md` (dont les commandes de types, d'architecture et de mutation) et adaptez les commandes
 de `qualite.sh` à votre outillage. Les modèles d'équipe (DoR, checklists, règles de revue) sont dans
