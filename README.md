@@ -78,7 +78,7 @@ Le détail, les fiches de chaque étape et les schémas sont dans [docs/workflow
 
 ```bash
 # depuis la racine de votre projet
-VERSION=v2.0.0   # un tag publié ; pour tester une branche ou un SHA, voir ci-dessous
+VERSION=v2.1.0   # un tag publié ; pour tester une branche ou un SHA, voir ci-dessous
 KIT=$(mktemp -d)
 git clone --depth 1 --branch "$VERSION" https://github.com/Avisers/claude-code-en-equipe "$KIT"
 [ -d .claude ] && cp -r .claude .claude.sauvegarde   # si un .claude/ existe déjà
