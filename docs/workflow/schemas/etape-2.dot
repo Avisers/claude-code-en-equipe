@@ -8,7 +8,7 @@ digraph e2 {
 
   subgraph cluster_a {
     label="2.1 Préparer — que fait le code aujourd'hui ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
-    br   [label="Branche à jour sur la base\nnom = clé de l'US\nautre US sur la zone ?"];
+    br   [label="Branche à jour sur la base\nnom selon la convention (/branche)\nautre US sur la zone ?"];
     expl [label="Explorer le code (IA)\ncomportement actuel cité fichier:ligne\nexistant réutilisable · motif voisin\nanomalie reproduite"];
     ok1  [label="Le dev sait dire\noù intervenir ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
   }
@@ -33,7 +33,7 @@ digraph e2 {
     val  [label="⏸ Plan validé\npar le dev ?", shape=diamond, fillcolor="#F9B2AC", margin="0.05,0.05"];
   }
 
-  fin  [label="▶ Étape 3 — Réalisation\nplan conservé avec le ticket", fillcolor="#FFDD33"];
+  fin  [label="▶ Étape 3 — Réalisation\nplan et fiche ticket commités", fillcolor="#FFDD33"];
   po   [label="Question métier\n→ PO (étape 1)", fillcolor="#F6B6F0"];
   dec  [label="Trop gros\n→ découpage (étape 1)", fillcolor="#F6B6F0"];
   lead [label="Choix structurant\n→ lead / équipe", fillcolor="#FFFFFF"];
