@@ -29,6 +29,10 @@ Chaque ticket suit le même workflow en quatre étapes, avec l'IA dans la boucle
 On l'enchaîne avec `/us PROJ-123` (sans accès aux tickets : `/us "<description de l'US + fichiers>"`), ou on lance
 une seule action avec la skill de l'étape.
 
+[![Workflow d'une US de bout en bout](docs/workflow/schemas/workflow-us-vertical.png)](docs/workflow/schemas/workflow-us-vertical.svg)
+
+En résumé :
+
 ```text
  1. CADRAGE      /cadrage       US avec CA et RG numérotés, exemples ──► ⏸ DoR cochée par l'équipe
         │
@@ -95,6 +99,9 @@ git config core.hooksPath .githooks                  # active le hook commit-msg
 printf '.claude/journal/\n.mutation/\n.claude/branche-libre\n.claude/settings.local.json\n' >> .gitignore
 rm -rf "$KIT"
 ```
+
+Puis, dans `CLAUDE.md`, fixez le **mode de test par défaut** : `tdd`, `test-après` ou `auto` (valeur par
+défaut : l'IA recommande TDD pour un risque moyen ou élevé ou un module critique, le dev tranche à chaque US).
 
 Le tag fige la version : deux installations du même tag donnent les mêmes fichiers, quelle que soit la
 branche par défaut. Pour essayer une branche, `VERSION=<nom-de-branche>` suffit ; pour un SHA précis, remplacez
