@@ -8,6 +8,7 @@
 - Stack : <langage, framework et versions exactes>
 - Lancer le projet : `<commande>` · Tests : `<commande>` · Lint : `<commande>`
 - Types : `<commande>` · Architecture : `<commande ou « sans objet »>` · Mutation : `<outil ou « à la main »>`
+- Mode de test par défaut : `<auto | tdd | test-après>` (`auto` si absent : l'IA recommande par partie selon le risque)
 
 ## Workflow
 - Chaque ticket suit `docs/workflow/README.md` : `/us <CLE>` enchaîne tout, ou une skill par étape.
