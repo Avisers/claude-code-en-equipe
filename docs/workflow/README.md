@@ -1,10 +1,9 @@
 # Workflow d'une US — du cadrage à la revue (étapes 1 à 4)
 
 Workflow générique, indépendant du projet, d'une user story menée avec une IA dans la boucle.
-⏸ = décision humaine. Version visuelle : [schemas/workflow-us.svg](schemas/workflow-us.svg)
-(source `schemas/workflow-us.dot`), le workflow cible résumé. Le même workflow tel que les skills l'implémentent
-(skills, agents, hooks, boucles et conditions) : [schemas/workflow-us-v2.svg](schemas/workflow-us-v2.svg)
-(source `schemas/workflow-us-v2.dot`).
+⏸ = décision humaine. Version visuelle, de bout en bout : [schemas/workflow-us.svg](schemas/workflow-us.svg)
+(source `schemas/workflow-us.dot`) : ticket et cadrage, conception, réalisation, revue, CI et correctif urgent, avec
+les skills appelées, les boucles et chaque arrêt ⏸.
 
 C'est le workflow de base de tout ticket traité avec ce kit. Chaque étape est détaillée dans sa fiche et outillée
 par des skills qu'on lance ensemble (`/us`) ou une par une (voir « Dans le kit »).
@@ -229,8 +228,9 @@ Le schéma [schemas/xp.svg](schemas/xp.svg) replace ce workflow dans les boucles
 
 ## Schémas
 
-Les `.svg` et `.png` de `schemas/` sont générés depuis les `.dot` (Graphviz). `workflow-us.dot` résume le
-workflow cible ; `workflow-us-v2.dot` le décrit tel que les skills l'implémentent. Les deux coexistent.
+Les `.svg` et `.png` de `schemas/` sont générés depuis les `.dot` (Graphviz). `workflow-us.dot` décrit tout le
+workflow tel que les skills l'implémentent ; `etape-1.dot` à `etape-4.dot` détaillent chaque étape par sous-étape ;
+`xp.dot` replace le workflow dans les boucles de l'Extreme Programming.
 
 ```bash
 for f in docs/workflow/schemas/*.dot; do dot -Tsvg "$f" -o "${f%.dot}.svg"; dot -Tpng "$f" -o "${f%.dot}.png"; done

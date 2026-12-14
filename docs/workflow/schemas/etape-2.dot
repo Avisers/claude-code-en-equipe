@@ -8,7 +8,7 @@ digraph e2 {
 
   subgraph cluster_a {
     label="2.1 Préparer — que fait le code aujourd'hui ?"; style="rounded,dashed"; color="#9A9A9A"; fontcolor="#444444"; fontsize=16;
-    br   [label="Branche à jour sur la base\nnom selon la convention (/branche)\nautre US sur la zone ?"];
+    br   [label="Branche à jour sur la base\nnom selon la convention (/branche) ⏸\nfiche ticket.md écrite · clés enregistrées\nautre US sur la zone ?"];
     expl [label="Explorer le code (IA)\ncomportement actuel cité fichier:ligne\nexistant réutilisable · motif voisin\nanomalie reproduite"];
     ok1  [label="Le dev sait dire\noù intervenir ?", shape=diamond, fillcolor="#86B7FF", margin="0.05,0.05"];
   }
