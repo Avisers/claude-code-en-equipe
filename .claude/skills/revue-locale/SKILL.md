@@ -3,7 +3,7 @@ name: revue-locale
 description: Étape 3.4 du workflow d'une US — revue du code en local par un agent neuf (verificateur, plus relecteur-securite si la zone est sensible), corrections par l'agent correcteur, mutation et contre-revue si la logique change, 2 tours au plus, puis décision « tout vert » du dev.
 argument-hint: "[PROJ-123 | #12] (vide : clé tirée du nom de branche)"
 disable-model-invocation: true
-allowed-tools: Read, Grep, Glob, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*)
+allowed-tools: Read, Grep, Glob, Edit, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*)
 ---
 Arguments : $ARGUMENTS
 
@@ -11,7 +11,7 @@ Applique d'abord `.claude/skills/us/commun.md`. Détail : `docs/workflow/etape-3
 La revue IA se fait ici, dans la session du dev, jamais en CI (aucune clé d'API sur la forge).
 
 ## 1. Entrée
-Vérifications de `/verif` vertes (voir **Suivi**) ; sinon propose `/verif`. Diff : `git diff <base>...HEAD`.
+Vérifications de `/verif` vertes (voir **Suivi**) ; sinon propose `/verif`. Diff : `git diff origin/<base>...HEAD`.
 
 ## 2. Revue par des agents neufs
 - Agent `verificateur`, **neuf**, avec : l'US, le chemin du plan, la commande du diff et la checklist

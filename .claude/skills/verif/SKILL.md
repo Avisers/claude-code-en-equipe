@@ -2,7 +2,7 @@
 name: verif
 description: Étape 3.3 du workflow d'une US — vérifications locales (lint, types, architecture, suite de tests, et selon le diff traductions, client d'API, migration), vérification visuelle si l'écran change, puis relecture du diff par le dev. Ne désactive ni n'affaiblit jamais un test pour passer.
 argument-hint: "[PROJ-123 | #12] (vide : clé tirée du nom de branche)"
-allowed-tools: Read, Grep, Glob, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git fetch:*)
+allowed-tools: Read, Grep, Glob, Edit, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git fetch:*)
 ---
 Arguments : $ARGUMENTS
 
@@ -28,7 +28,7 @@ présent sur la base est signalé (preuve : il échoue aussi sur la base), pas a
 - Un test vert ne remplace pas cette vérification.
 
 ## 4. ⏸ Relecture du diff par le dev
-Présente `git diff <base>...HEAD --stat` puis signale toi-même : fichier parasite, secret, trace de débogage, code
+Présente `git diff origin/<base>...HEAD --stat` puis signale toi-même : fichier parasite, secret, trace de débogage, code
 mort, changement hors plan. Demande au dev de lire le diff en entier : ce qu'il ne sait pas expliquer ne part pas.
 
 ## 5. Sortie

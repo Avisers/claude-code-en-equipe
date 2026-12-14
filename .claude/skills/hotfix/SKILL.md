@@ -16,8 +16,8 @@ cause profonde partent dans un ticket qui suit le workflow de base (`/us`).
 ## 1. Situer la production
 - Identifie ce qui tourne en prod : dernier tag (`git describe --tags --abbrev=0`)
   ou branche de prod du projet (`CLAUDE.md`). Demande si c'est ambigu.
-- Lis le ticket (MCP `atlassian`) ou l'issue Sentry (MCP `sentry`) : symptôme, impact,
-  version touchée.
+- Lis le ticket (`commun.md`, « Lire le ticket » : fiche `docs/us/<CLE>[-<SOUS-CLE>]/ticket.md`, sinon la source) ou l'issue
+  Sentry (MCP `sentry`) : symptôme, impact, version touchée. La fiche est écrite à la création de la branche.
 
 ## 2. Branche ⏸
 Propose `<trigramme>/hotfix/<CLE>-<titre>`, construite par `/branche` (`docs/conventions-git.md`), créée **depuis le tag ou la branche de prod**, pas
@@ -25,9 +25,9 @@ depuis `main`, en branche ou en worktree selon `CLAUDE.md` (`commun.md`, « Isol
 quitter un travail en cours. Crée-la après mon accord.
 
 ## 3. Plan court ⏸
-Dans `docs/us/<CLE>/plan.md` (gabarit `.claude/skills/conception/plan.md`, rubriques réduites) : symptôme, impact
+Dans `docs/us/<CLE>[-<SOUS-CLE>]/plan.md` (gabarit `.claude/skills/conception/plan.md`, rubriques réduites) : symptôme, impact
 et comportement attendu ; **cause démontrée** (`fichier:ligne`) ; correctif minimal ; zones touchées ; niveau de
-risque. Revue du plan facultative, **obligatoire si le risque est élevé** (`/revue-plan`). Attends ma validation : statut `validé`, plan commité seul (`docs(<CLE>): plan du correctif`).
+risque. Revue du plan facultative, **obligatoire si le risque est élevé** (`/revue-plan`). Attends ma validation : statut `validé`, plan commité avec sa fiche ticket, sans code (`docs(<CLE>): plan du correctif`).
 
 ## 4. Figer, puis reproduire
 - Si la zone n'a pas de tests : d'abord un filet sur le voisinage (`.claude/skills/filet/SKILL.md`), vert, prouvé
