@@ -824,12 +824,36 @@ msg() { printf '%b' "$1" >"$BATS_TEST_TMPDIR/msg"; CG message "$BATS_TEST_TMPDIR
 @test "convention : merge et fixup acceptés" { msg 'Merge branch main\n'; [ "$status" -eq 0 ]; msg 'fixup! feature(PROJ-1): x\n'; [ "$status" -eq 0 ]; }
 @test "convention : ticket du commit absent de la branche" { msg 'feature(PROJ-2): x\n\ny\n' abc/feature/PROJ-1-x; [ "$status" -eq 1 ]; [[ $output == *"PROJ-2"* ]]; }
 @test "convention : sous-ticket de la branche accepté" { msg 'bugfix(PROJ-2): x\n\ny\n' abc/bugfix/PROJ-1-PROJ-2-x; [ "$status" -eq 0 ]; }
+@test "convention : sous-ticket numérique accepté à la construction" { CG nom abc feature 12-13 "x"; [ "$status" -eq 0 ]; [ "$output" = "abc/feature/12-13-x" ]; }
+@test "convention : codes invalides refusés à la construction" { CG nom abc feature proj-1 "x"; [ "$status" -eq 1 ]; [[ $output == *"Codes"* ]]; }
+@test "convention : sous-ticket Jira après un numéro d'issue" { msg 'feature(PROJ-4): x\n\ny\n' abc/feature/12-PROJ-4-x; [ "$status" -eq 0 ]; }
+@test "convention : sans tickets enregistrés, nombre en tête du titre lu comme sous-clé (repli)" { cd "$PROJ"; git init -q; msg 'feature(2024): x\n\ny\n' abc/feature/12-2024-rapport-annuel; [ "$status" -eq 0 ]; msg 'feature(2025): x\n\ny\n' abc/feature/12-2024-rapport-annuel; [ "$status" -eq 1 ]; }
+@test "convention : tickets enregistrés, nombre en tête du titre refusé" {
+  cd "$PROJ"; git init -q; b=abc/feature/12-2024-rapport-annuel
+  CG tickets "$b" 12; [ "$status" -eq 0 ]; [ "$(git config --get "branch.$b.tickets")" = "12" ]
+  msg 'feature(2024): x\n\ny\n' "$b"; [ "$status" -eq 1 ]; [[ $output == *"2024"* ]]
+  msg 'feature(12): x\n\ny\n' "$b"; [ "$status" -eq 0 ]; }
+@test "convention : tickets enregistrés, sous-ticket numérique accepté" {
+  cd "$PROJ"; git init -q; git config branch.abc/feature/12-13-x.tickets "12 13"
+  msg 'feature(13): x\n\ny\n' abc/feature/12-13-x; [ "$status" -eq 0 ]
+  msg 'feature(14): x\n\ny\n' abc/feature/12-13-x; [ "$status" -eq 1 ]
+  CG tickets abc/feature/12-13-x; [ "$output" = "$(printf '12\n13')" ]; }
+@test "convention : tickets refusés s'ils n'ouvrent pas le nom" { cd "$PROJ"; git init -q; CG tickets abc/feature/12-x 13; [ "$status" -eq 1 ]; CG tickets abc/feature/12-x 12 13 14; [ "$status" -eq 1 ]; CG tickets abc/feature/12-x proj-1; [ "$status" -eq 1 ]; ! git config --get branch.abc/feature/12-x.tickets || false; }
+@test "convention : tickets sans config, clés déduites du nom" { cd "$PROJ"; git init -q; CG tickets abc/bugfix/PROJ-1-PROJ-2-x; [ "$output" = "$(printf 'PROJ-1\nPROJ-2')" ]; }
 @test "convention : branche non conforme, pas de contrôle croisé" { msg 'feature(PROJ-2): x\n\ny\n' feat/kit; [ "$status" -eq 0 ]; }
 @test "convention : hook commit-msg dans un vrai dépôt" {
   git -C "$PROJ" init -q -b abc/feature/PROJ-1-x; mkdir -p "$PROJ/.claude/hooks"; cp "$H/convention-git.sh" "$PROJ/.claude/hooks/"
   git -C "$PROJ" config core.hooksPath "$RACINE/.githooks"; echo a >"$PROJ/a"; git -C "$PROJ" add a
   run git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm "mauvais message"; [ "$status" -ne 0 ]
   run git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm "feature(PROJ-1): ajouter a" -m "Fichier a."; [ "$status" -eq 0 ]; }
+
+@test "convention : hook commit-msg lit les tickets enregistrés" {
+  b=abc/feature/12-2024-rapport-annuel
+  git -C "$PROJ" init -q -b "$b"; mkdir -p "$PROJ/.claude/hooks"; cp "$H/convention-git.sh" "$PROJ/.claude/hooks/"
+  git -C "$PROJ" config core.hooksPath "$RACINE/.githooks"; (cd "$PROJ" && .claude/hooks/convention-git.sh tickets "$b" 12)
+  echo a >"$PROJ/a"; git -C "$PROJ" add a
+  run git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm "feature(2024): ajouter a" -m "Fichier a."; [ "$status" -ne 0 ]
+  run git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm "feature(12): ajouter a" -m "Fichier a."; [ "$status" -eq 0 ]; }
 
 # ---------- journal ----------
 @test "journal : écrit une ligne JSONL sans contenu" {
