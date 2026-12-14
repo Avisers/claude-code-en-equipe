@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Valide le frontmatter YAML des commandes, agents et skills du kit."""
+"""Valide le frontmatter YAML des agents et skills du kit."""
 import glob
 import sys
 
 import yaml
 
 FICHIERS = sorted(
-    glob.glob(".claude/commands/*.md")
-    + glob.glob(".claude/agents/*.md")
+    glob.glob(".claude/agents/*.md")
     + glob.glob(".claude/skills/*/SKILL.md")
 )
 # Champs obligatoires selon le type de fichier.
-OBLIGATOIRES = {"agents": {"name", "description"}, "skills": {"name", "description"}, "commands": {"description"}}
+OBLIGATOIRES = {"agents": {"name", "description"}, "skills": {"name", "description"}}
 
 erreurs = 0
 for f in FICHIERS:

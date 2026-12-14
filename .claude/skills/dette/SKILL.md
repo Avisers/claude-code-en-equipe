@@ -1,7 +1,9 @@
 ---
+name: dette
 description: Inventorier la dette technique d'une zone ciblée et proposer des tickets priorisés
-argument-hint: <dossier, module ou thème (ex. src/Facturation, « tests lents », « dépendances »)>
-allowed-tools: Read, Grep, Glob, Bash(git log:*), Bash(git shortlog:*), mcp__atlassian__*, mcp__sonarqube__*
+argument-hint: "<dossier, module ou thème (ex. src/Facturation, « tests lents », « dépendances »)>"
+disable-model-invocation: true
+allowed-tools: Read, Grep, Glob, Bash(git log:*), Bash(git shortlog:*)
 ---
 Zone : $ARGUMENTS
 

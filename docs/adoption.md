@@ -9,7 +9,7 @@ sont remplis.
 | Vague | Périmètre | Durée indicative | Objectif |
 |---|---|---|---|
 | 1. Pilote | 5 développeurs volontaires, 1 ou 2 projets | 4 à 6 semaines | Valider le kit, mesurer, trouver les frictions |
-| 2. Équipe | Une ou plusieurs équipes complètes (10 à 40 devs) | 2 à 3 mois | Standardiser `CLAUDE.md`, commandes et hooks |
+| 2. Équipe | Une ou plusieurs équipes complètes (10 à 40 devs) | 2 à 3 mois | Standardiser `CLAUDE.md`, workflow, skills et hooks |
 | 3. Organisation | Toutes les équipes | continu | Gouvernance, coûts, support par les champions |
 
 ### Vague 1 : pilote
@@ -31,7 +31,7 @@ sont remplis.
 
 - Un `CLAUDE.md` par dépôt, partir de `exemples/` pour la stack.
 - Brancher les MCP utiles (`entreprise/mcp.json.exemple`) : tickets, Sentry, SonarQube.
-- Rendre systématique la revue locale de `/pr` avant chaque push.
+- Rendre systématique la revue locale (`/revue-locale`) avant chaque push.
 - Formation de 2 demi-journées par équipe (voir ci-dessous).
 
 **Critères de passage à la vague 3**
@@ -45,7 +45,7 @@ sont remplis.
 
 - Politique centrale versionnée, mise à jour par PR relue par la DSI.
 - Budget et alertes de coût par équipe.
-- Communauté de champions, revue trimestrielle des commandes et des hooks.
+- Communauté de champions, revue trimestrielle des skills, des modèles (DoR, checklists) et des hooks.
 
 ## Métriques
 
@@ -70,9 +70,9 @@ meilleur résultat.
 
 | Public | Contenu | Format |
 |---|---|---|
-| Tous les développeurs | Prise en main, `CLAUDE.md`, commandes du kit, ce que l'IA ne doit pas faire seule | 1 demi-journée, sur le code de l'équipe |
+| Tous les développeurs | Prise en main, `CLAUDE.md`, workflow d'une US et skills du kit, ce que l'IA ne doit pas faire seule | 1 demi-journée, sur le code de l'équipe |
 | Relecteurs | Relire du code généré, `/revue-pr`, pièges de sécurité | 1 demi-journée |
-| Champions | Écrire des commandes, agents et hooks, lire la télémétrie | 1 journée |
+| Champions | Écrire des skills, agents et hooks, lire la télémétrie | 1 journée |
 | Encadrement et DSI | Gouvernance, métriques, risques | 2 heures |
 
 La [formation Avisers](https://avisers.com/formation-claude-code/) couvre ce
