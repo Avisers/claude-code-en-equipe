@@ -1,6 +1,6 @@
 ## Besoin
 
-<!-- Deux lignes — clé et lien du ticket — plan : docs/us/<CLE>/plan.md -->
+<!-- Deux lignes — clé et lien du ticket — plan : docs/us/<CLE>[-<SOUS-CLE>]/plan.md -->
 
 ## Ce qui change
 
@@ -19,7 +19,7 @@
 
 ## Niveau de risque
 
-<!-- faible | moyen | élevé — ce qui le couvre — lecture : routine | à survoler | à lire (« lis d'abord ce fichier ») -->
+<!-- faible | moyen | élevé — ce qui le couvre — lecture conseillée : à survoler | à lire | ligne à ligne (`.claude/skills/conception/seuils.md`) — « lis d'abord ce fichier » -->
 
 ## Déploiement
 
@@ -33,6 +33,10 @@
 
 - Fait :
 - Non vérifié :
+
+## Suivi après le dernier push
+
+<!-- Lignes de suivi écrites quand plus aucun push n'est prévu (CI verte, Ready, revue redemandée) : date, skill, fait, résultat ; sinon « aucune » -->
 
 ## Code généré par IA
 

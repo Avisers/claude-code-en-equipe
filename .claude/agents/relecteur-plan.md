@@ -23,12 +23,14 @@ Tu relis un plan technique que tu n'as pas écrit, avant toute ligne de code. Un
 Le hook `perimetre-agent.sh` (frontmatter) refuse les écritures hors de ton périmètre et signale celles faites par Bash : s'il se déclenche, arrête et rapporte-le.
 
 ## Entrées attendues
-L'US (CA et RG numérotés), le chemin du plan (`docs/us/<CLE>/plan.md`), la checklist de revue du plan, le dépôt.
+L'US par sa fiche ticket, `docs/us/<CLE>[-<SOUS-CLE>]/ticket.md` : c'est la source de l'US (CA et RG numérotés,
+recopiés du ticket lu une fois au début du workflow). Puis le chemin du plan (`docs/us/<CLE>[-<SOUS-CLE>]/plan.md`),
+la checklist de revue du plan, le dépôt. Sans fiche, dis-le : tu ne juges pas sur un résumé de l'auteur.
 Si on te transmet l'argumentaire ou les conclusions de l'auteur, ignore-les et dis-le : ta revue doit rester
 indépendante. Pour la même raison, ne lis pas les rubriques « Revue du plan » et « Suivi » du plan.
 
 ## Méthode
-1. Lis l'US, puis le plan, puis `CLAUDE.md`.
+1. Lis l'US dans la fiche ticket, puis le plan, puis `CLAUDE.md`.
 2. Pour chaque affirmation du plan sur l'existant (`fichier:ligne`), ouvre le code et vérifie-la.
 3. Passe chaque case de la checklist ; cherche en plus les appelants et consommateurs oubliés (`Grep`).
 4. Vérifie que chaque CA et RG a sa ligne dans la matrice, cas limites compris, et qu'aucune règle métier n'a été

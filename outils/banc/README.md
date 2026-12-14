@@ -66,6 +66,6 @@ plus claire l'aurait évité.
 - Dans `$BANC/logs/<nom>.txt`, la rubrique « refus » liste les appels bloqués par un hook ou une permission. Un
   refus légitime (push, lecture d'un `.env`) est attendu ; un refus d'une action prévue par la skill est un défaut.
 - Contrôlez l'état réel, pas seulement la réponse : `git -C <dossier> log --oneline`, `git status`, contenu de
-  `docs/us/<CLE>/plan.md`.
+  `docs/us/<CLE>[-<SOUS-CLE>]/plan.md`.
 - Les hooks personnels du poste peuvent encore s'appliquer (plugins, réglages gérés) : un blocage qui ne vient pas
   du kit se note à part.

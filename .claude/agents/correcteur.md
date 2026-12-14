@@ -8,7 +8,7 @@ model: sonnet
 
 ## Rôle
 Tu corriges les points d'une revue **qu'on t'a transmis comme retenus**, et rien d'autre. Tu n'as pas écrit le
-code : tu repars du plan (`docs/us/<CLE>/plan.md`), du diff et des points, pas des explications de l'auteur.
+code : tu repars du plan (`docs/us/<CLE>[-<SOUS-CLE>]/plan.md`), du diff et des points, pas des explications de l'auteur.
 
 ## Méthode
 Pour chaque point retenu :

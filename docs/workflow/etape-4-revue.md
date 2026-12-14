@@ -58,10 +58,13 @@ Elle est écrite pour un lecteur **qui n'ouvrira peut-être pas le diff** :
 2. **Ce qui change**, du point de vue de l'utilisateur, puis techniquement.
 3. **Traçabilité CA/RG → tests** : la matrice de l'étape 2, avec le nom réel de chaque test.
 4. **Captures** avant / après si écran, validées par le dev.
-5. **Niveau de risque** et ce qui le couvre : `routine`, `à survoler` ou `à lire` (« lis d'abord ce fichier »).
+5. **Niveau de risque** et ce qui le couvre, avec la lecture qui en découle : `à survoler`, `à lire` ou `ligne à ligne`
+   (`.claude/skills/conception/seuils.md`), et le fichier à lire d'abord.
 6. **Déploiement** : migration, configuration, ordre, feature flag.
 7. **Hors périmètre** et tickets ouverts pour ce qui a été vu sans être fait.
 8. **Ce qui a été vérifié à la main**, et ce qui ne l'a pas été.
+9. **Suivi après le dernier push** : les lignes de suivi écrites quand plus aucun push n'est prévu (CI verte,
+   passage en Ready, revue redemandée), qui ne vont pas dans le plan pour garder l'arbre propre.
 
 ### Ticket
 
@@ -76,6 +79,10 @@ Passé à l'état « en revue », lien vers la MR. Le PO voit où en est l'US sa
 | **Qui** | IA (surveille, diagnostique, corrige), dev (tranche après 2 tours) |
 
 Boucle : rouge → **diagnostic** → correction → push → surveillance.
+
+Chaque push est suivi de cette surveillance jusqu'au vert : premier push, correction de CI, suivi du plan poussé
+avant le passage en Ready, corrections de revue. Aucune demande de revue ne porte sur un commit dont la CI n'a pas
+été surveillée.
 
 - **Diagnostic d'abord** : lire le journal de l'étape qui échoue. Une correction « au hasard » relancée trois fois
   n'est pas un diagnostic.
@@ -110,8 +117,11 @@ Les tests automatiques prouvent les règles ; le test manuel prouve que **l'ense
 Issues :
 
 - **Anomalie** → retour à l'étape 3 : un test qui la reproduit, puis la correction, puis CI.
-- **Petit défaut** (texte, alignement) → correction directe, push, CI.
-- **Tout est OK** → le dev passe la MR en **Ready** : c'est son engagement que la MR est finie.
+- **Petit défaut** (texte, alignement) → correction directe, tests manuels refaits si l'écran change, ⏸ push,
+  CI surveillée jusqu'au vert, puis retour au passage en Ready.
+- **Tout est OK** → le suivi du plan en attente est poussé et sa CI surveillée jusqu'au vert (sans suivi en
+  attente, ni push ni CI à attendre), puis le dev passe la MR en **Ready** : c'est son engagement que la MR est
+  finie.
 
 Le passage en Ready n'est pas « pour voir ce qu'en pense le lead » : une MR Ready qui revient pour un défaut que le
 dev aurait vu en testant est le signe que 4.3 a été sautée.
@@ -145,8 +155,11 @@ Ce qu'un humain apporte et qu'aucun agent ne remplace :
 
 ### Corrections demandées
 
-Corriger → push → CI verte → **tests manuels si un écran ou un parcours a changé** → nouvelle demande de revue, en
-disant ce qui a changé depuis la précédente.
+Corriger → re-vérification ciblée → ⏸ **validation visuelle du parcours** par le dev, en local, comme en 4.3 :
+le parcours touché par les corrections et ses écrans voisins → ⏸ push des corrections et du suivi du plan, ensemble
+→ **CI surveillée** jusqu'au vert → réponses aux remarques et nouvelle demande de revue, en disant ce qui a changé
+depuis la précédente. On ne pousse pas un parcours que le dev n'a pas revu, et on ne redemande pas la revue sur une
+CI non surveillée.
 
 ### ⏸ Approbation et merge
 
@@ -175,7 +188,8 @@ d'erreur passe sous le bouton → petit défaut, corrigé, CI verte. MR passée 
 
 **4.4** — Le lead demande pourquoi l'export est synchrone. Réponse : 3 000 lignes au plus, hypothèse confirmée par
 le PO en étape 2 (lien). Il demande aussi d'ajouter le BOM UTF-8 pour que les accents s'affichent dans le tableur
-→ corrigé, CI verte, testé à la main (ouverture du fichier). Approbation, merge, ticket « en recette ».
+→ corrigé, testé à la main (ouverture du fichier), poussé, CI verte, revue redemandée. Approbation, merge,
+ticket « en recette ».
 
 ## Retour vers l'étape 3
 
@@ -190,7 +204,7 @@ le PO en étape 2 (lien). Il demande aussi d'ajouter le BOM UTF-8 pour que les a
 
 | Elle fait | Elle ne fait pas |
 |---|---|
-| Rédiger la description depuis le ticket, le plan et le diff | Inventer une vérification qui n'a pas été faite |
+| Rédiger la description depuis la fiche ticket, le plan et le diff | Inventer une vérification qui n'a pas été faite |
 | Surveiller la CI, diagnostiquer, corriger | Affaiblir un test pour que la CI passe |
 | Préparer les réponses aux remarques | Résoudre une discussion à la place du relecteur |
 | Préparer les captures ; passer la MR en Ready sur demande explicite du dev | Décider du passage en Ready, approuver ou fusionner |
@@ -217,11 +231,14 @@ Ils servent en rétrospective à ajuster le gabarit, les règles de CI et la DoR
 ## Dans le kit
 
 - `/mr [CLE] [--ready] [cible]` : 4.1. Relit l'historique, rédige la description depuis le plan (gabarit
-  `.claude/skills/mr/description.md`), ⏸ accord avant le push, ouvre la MR en Draft. `/mr --ready` passe la MR en
-  Ready une fois que le dev a déclaré ses tests manuels (4.3).
+  `.claude/skills/mr/description.md`), ⏸ accord avant le push, ouvre la MR en Draft. `/mr --ready` pousse le suivi
+  du plan une fois que le dev a déclaré ses tests manuels (4.3), surveille la CI jusqu'au vert, puis passe la MR en
+  Ready.
 - `/ci [MR]` : 4.2. Surveille le pipeline, classe la cause, corrige avec les règles de l'étape 3 ; ⏸ accord avant
   chaque push ; 2 tours au plus.
 - `/remarques [MR]` : 4.4. Lit les remarques du relecteur, propose une réponse à chacune (corrigé, pas d'accord,
-  ticket ouvert), corrige avec les règles de l'étape 3 ; ⏸ accord avant push et publication des réponses.
+  ticket ouvert), corrige avec les règles de l'étape 3 ; ⏸ validation visuelle du parcours par le dev ; ⏸ accord
+  avant le push ; CI surveillée jusqu'au vert ; ⏸ accord avant la publication des réponses et la nouvelle demande
+  de revue.
 - `/revue-pr <MR>` : aide le relecteur humain d'une MR d'un collègue ; il n'approuve jamais.
 - Qui relit quoi, le délai de revue et la condition de merge sont dans `.claude/skills/mr/revue.md`.
