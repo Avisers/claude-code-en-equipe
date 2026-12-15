@@ -7,6 +7,7 @@ versionnement [SemVer](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Installation en une commande (`outils/installer.sh`) et prompt prêt à coller dans un agent de code ; `.worktrees/` ajouté au `.gitignore`. Le README cible le futur tag `v2.2.0`.
 - Fiche ticket `docs/us/<CLE>[-<SOUS-CLE>]/ticket.md` (gabarit `.claude/skills/us/ticket.md`) : le ticket est lu **une fois**, au début du workflow (`/us`, `/branche` ou la première skill lancée seule), puis toutes les skills lisent la fiche ; `/us <CLE> --rafraichir` relit la source. Seul `/revue-pr`, côté relecteur, relit le ticket à la source et le compare à la fiche. Agent `relecteur-plan` : la fiche est la source de l'US.
 - Accès API aux tickets (MCP Jira, `glab`, `gh`) facultatif : sans accès, `/us "<description + fichiers>"` ; la fiche recopie le texte et liste les fichiers fournis.
 - `convention-git.sh tickets <branche> <CLE> [<SOUS-CLE>]` enregistre les clés lues dans `branch.<branche>.tickets` (écrit par `/branche`), utilisées par le hook `commit-msg` ; sans argument, affiche les clés admises.
@@ -25,6 +26,7 @@ versionnement [SemVer](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Installation en une commande (`outils/installer.sh`) et prompt prêt à coller dans un agent de code ; `.worktrees/` ajouté au `.gitignore`. Le README cible le futur tag `v2.2.0`.
 - Convention de branche et de commit (`docs/conventions-git.md`) : `<trigramme>/<type>/<CLE>[-<SOUS-CLE>]-<titre>` et `<type>(<CLE>): <titre>` suivi d'une description ; script `convention-git.sh`, skill `/branche`, hook git `commit-msg` (`.githooks/`), contrôle du nom dans `garde-branche.sh` (`CLAUDE_CONVENTION_BRANCHE=1`) ; skills alignées.
 - Workflow d'une US en 4 étapes (cadrage, conception, réalisation, revue) dans `docs/workflow/` : fiches, schémas, annexe « Correctif urgent ».
 - Skills, une par action, lançables seules ou enchaînées par `/us` : `/cadrage`, `/conception`, `/revue-plan`, `/filet`, `/realisation`, `/mutation`, `/verif`, `/revue-locale`, `/mr`, `/ci`, `/remarques`, `/revue-pr` ; hors workflow : `/hotfix`, `/incident`, `/adr`, `/onboarding`, `/dette`.
@@ -69,6 +71,7 @@ Failles relevées par la revue de la branche :
 
 ### Ajouté
 
+- Installation en une commande (`outils/installer.sh`) et prompt prêt à coller dans un agent de code ; `.worktrees/` ajouté au `.gitignore`. Le README cible le futur tag `v2.2.0`.
 - Commandes : `/cadrage`, `/pr`, `/hotfix`, `/incident`, `/adr`, `/onboarding`, `/dette` (en plus de `/ticket` et `/revue-pr`).
 - Sous-agents : `relecteur-securite`, `testeur`, `architecte`, `verificateur`.
 - Hooks : `garde-commandes.sh`, `garde-branche.sh`, `journal.sh` ; tests `hooks.bats`.
@@ -89,5 +92,6 @@ Failles relevées par la revue de la branche :
 
 ### Ajouté
 
+- Installation en une commande (`outils/installer.sh`) et prompt prêt à coller dans un agent de code ; `.worktrees/` ajouté au `.gitignore`. Le README cible le futur tag `v2.2.0`.
 - Modèle `CLAUDE.md`, hooks `garde-secrets.sh` et `qualite.sh`, commandes `/ticket` et `/revue-pr`.
 - Skill `revue-securite`, CI `verif`, exemples Symfony et Angular.

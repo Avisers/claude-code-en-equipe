@@ -40,7 +40,7 @@ chmod +x .claude/hooks/*.sh .githooks/commit-msg
 git config core.hooksPath .githooks
 
 touch .gitignore
-for ligne in .claude/journal/ .mutation/ .claude/branche-libre .claude/settings.local.json; do
+for ligne in .claude/journal/ .mutation/ .worktrees/ .claude/branche-libre .claude/settings.local.json; do
   grep -qxF "$ligne" .gitignore || echo "$ligne" >> .gitignore
 done
 
