@@ -70,6 +70,8 @@ verifier_message() {
   local fichier=$1 branche=${2:-} lignes titre codes c
   lignes=$(grep -v '^#' "$fichier" || true)
   titre=$(head -n 1 <<<"$lignes")
+  ! grep -qE 'claude\.ai/code/session|Claude-Session:' <<<"$lignes" \
+    || erreur "Commit : lien de session Claude interdit (claude.ai/code/session, Claude-Session:) ; retirez-le du message."
   case $titre in "Merge "*|"Revert \""*|"fixup! "*|"squash! "*|"amend! "*) return 0 ;; esac
   [[ $titre =~ ^${TYPES_RE}\(${CODES_RE}\):\ [^\ ] ]] \
     || erreur "Commit « $titre » : attendu <type>(<CLE>): <titre> ; types admis : $TYPES (ex. feature(PROJ-123): ajouter l'export CSV)."

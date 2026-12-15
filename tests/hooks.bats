@@ -821,6 +821,7 @@ msg() { printf '%b' "$1" >"$BATS_TEST_TMPDIR/msg"; CG message "$BATS_TEST_TMPDIR
 @test "convention : titre de plus de 72 caractères refusé" { msg "feature(PROJ-1): aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nx\n"; [ "$status" -eq 1 ]; }
 @test "convention : point final refusé" { msg 'feature(PROJ-1): ajouter.\n\nx\n'; [ "$status" -eq 1 ]; }
 @test "convention : commentaires git ignorés" { msg '# aide\nfeature(PROJ-1): ajouter\n\nx\n# fin\n'; [ "$status" -eq 0 ]; }
+@test "convention : lien de session Claude refusé" { msg 'feature(PROJ-1): x\n\ny\n\nClaude-Session: https://claude.ai/code/session_01ABC\n'; [ "$status" -eq 1 ]; [[ $output == *"session"* ]]; msg 'Merge branch x\n\nhttps://claude.ai/code/session_01ABC\n'; [ "$status" -eq 1 ]; }
 @test "convention : merge et fixup acceptés" { msg 'Merge branch main\n'; [ "$status" -eq 0 ]; msg 'fixup! feature(PROJ-1): x\n'; [ "$status" -eq 0 ]; }
 @test "convention : ticket du commit absent de la branche" { msg 'feature(PROJ-2): x\n\ny\n' abc/feature/PROJ-1-x; [ "$status" -eq 1 ]; [[ $output == *"PROJ-2"* ]]; }
 @test "convention : sous-ticket de la branche accepté" { msg 'bugfix(PROJ-2): x\n\ny\n' abc/bugfix/PROJ-1-PROJ-2-x; [ "$status" -eq 0 ]; }
