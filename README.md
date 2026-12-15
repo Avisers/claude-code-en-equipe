@@ -85,7 +85,7 @@ Le détail, les fiches de chaque étape et les schémas sont dans [docs/workflow
 Depuis la racine de votre projet (dépôt git) :
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Avisers/claude-code-en-equipe/v2.2.0/outils/installer.sh) v2.2.0 symfony
+bash <(curl -fsSL https://raw.githubusercontent.com/Avisers/claude-code-en-equipe/v2.2.1/outils/installer.sh) v2.2.1 symfony
 ```
 
 Arguments : la version (tag, branche ou SHA) puis, en option, la stack dont prendre `CLAUDE.md`
@@ -96,15 +96,18 @@ active le hook git et complète `.gitignore` sans doublon : on peut le relancer.
 Ou, à coller dans votre agent de code (Claude Code ou autre) ouvert à la racine du projet :
 
 ```text
-Installe le kit claude-code-en-equipe dans ce projet, version v2.2.0.
-1. Télécharge https://raw.githubusercontent.com/Avisers/claude-code-en-equipe/v2.2.0/outils/installer.sh
+Installe le kit claude-code-en-equipe dans ce projet, version v2.2.1.
+0. Si la branche courante est main ou master, crée d'abord la branche chore/installer-kit-claude
+   (la garde du kit interdit à l'agent d'écrire sur main).
+1. Télécharge https://raw.githubusercontent.com/Avisers/claude-code-en-equipe/v2.2.1/outils/installer.sh
    dans un fichier temporaire, lis-le et résume-moi ce qu'il fait avant de l'exécuter.
 2. Détecte la stack du projet (symfony, angular, dotnet, java-spring, python-fastapi, sinon aucune)
-   et lance : bash <fichier> v2.2.0 <stack>
+   et lance : bash <fichier> v2.2.1 <stack>
 3. Si CLAUDE.md vient d'être créé, remplis ses champs <...> à partir du code (commandes de lancement,
    tests, lint, branche de base) ; demande-moi ce que tu ne peux pas déduire.
 4. Vérifie : git config core.hooksPath vaut .githooks, .claude/skills/us existe,
-   et .githooks/commit-msg accepte un fichier contenant « feature(ABC-1): titre » mais refuse « test ».
+   et .githooks/commit-msg accepte un fichier contenant « feature(ABC-1): titre », une ligne vide puis une description,
+   mais refuse « test ».
 5. Ne commite rien : montre-moi git status et le résumé de l'installation.
 ```
 
@@ -113,7 +116,7 @@ Installe le kit claude-code-en-equipe dans ce projet, version v2.2.0.
 
 ```bash
 # depuis la racine de votre projet
-VERSION=v2.2.0   # un tag publié ; pour tester une branche ou un SHA, voir ci-dessous
+VERSION=v2.2.1   # un tag publié ; pour tester une branche ou un SHA, voir ci-dessous
 KIT=$(mktemp -d)
 git clone --depth 1 --branch "$VERSION" https://github.com/Avisers/claude-code-en-equipe "$KIT"
 [ -d .claude ] && cp -r .claude .claude.sauvegarde   # si un .claude/ existe déjà
