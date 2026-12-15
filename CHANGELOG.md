@@ -5,6 +5,11 @@ versionnement [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Corrigé
+
+- Prompt d'installation pour agent : étape 0 (créer une branche si l'on est sur main, la garde y bloque l'écriture) ; l'étape 4 teste un message avec description, que le hook exige.
+- `installer.sh` : stack validée avant toute copie, sauvegarde de `.claude/` horodatée, `settings.json` existant : différences affichées puis question (fusionner par défaut, garder, remplacer ; fusion sans question hors terminal), avertissements (jq absent, branche main, `core.hooksPath` existant), `.gitignore` sans retour à la ligne final, version par défaut v2.2.1.
+
 ### Ajouté
 
 - Installation en une commande (`outils/installer.sh`) et prompt prêt à coller dans un agent de code ; `.worktrees/` ajouté au `.gitignore`. Le README cible le futur tag `v2.2.0`.
