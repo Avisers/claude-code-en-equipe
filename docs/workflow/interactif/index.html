@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow d'une US — claude-code-en-equipe</title>
+<link rel="stylesheet" href="https://esm.sh/@xyflow/react@12.3.6/dist/style.css">
+<style>
+  :root { --rose: #ff0071; --txt: #111; --doux: #6b7280; --carte: #fff; --bord: #eceef2; --fond: #fafafa; }
+  .dark { --txt: #f2f2f2; --doux: #9ca3af; --carte: #232329; --bord: #3a3b42; --fond: #121214; }
+  html, body, #app { margin: 0; height: 100%; font-family: Inter, system-ui, -apple-system, sans-serif; color: var(--txt); }
+  #app > div { background: var(--fond); }
+  .carte { width: 250px; color: var(--txt); background: var(--carte); border-radius: 10px; font-size: 12px;
+           box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 20px rgba(0,0,0,.07); border: 1px solid var(--bord);
+           transition: opacity .25s, box-shadow .2s, transform .2s; }
+  .react-flow__node.selected .carte { box-shadow: 0 0 0 2px var(--rose), 0 10px 30px rgba(255,0,113,.18); }
+  .carte.eteinte { opacity: .28; }
+  .carte .tete { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--bord);
+                 font-weight: 600; font-size: 11.5px; }
+  .carte .pastille { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .carte .genre { margin-left: auto; font-weight: 500; font-size: 10px; color: var(--doux); text-transform: uppercase; letter-spacing: .04em; }
+  .carte .corps { padding: 9px 12px 11px; color: var(--doux); line-height: 1.45; }
+  .carte ul { margin: 0; padding-left: 15px; }
+  .carte .plus { margin-top: 6px; color: var(--rose); cursor: pointer; font-size: 11px; background: none; border: 0; padding: 0; }
+  .choix label { display: flex; align-items: center; gap: 7px; padding: 3px 0; cursor: pointer; color: var(--txt); }
+  .choix input { accent-color: var(--rose); margin: 0; }
+  .react-flow__handle { width: 8px; height: 8px; background: #b1b1b7; border: 2px solid var(--carte); }
+  .etape { width: 100%; height: 100%; border-radius: 16px; border: 1px dashed #cfd2d8; background: rgba(255,0,113,.015); }
+  .lib { position: absolute; font-size: 10.5px; color: var(--doux); background: var(--fond); padding: 1px 5px; border-radius: 4px; pointer-events: none; }
+  .dark .etape { border-color: #3a3b42; background: rgba(255,255,255,.02); }
+  .dark .carte { box-shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 20px rgba(0,0,0,.45); }
+  .dark .react-flow { --xy-background-color: var(--fond); --xy-background-pattern-color: #2c2d33;
+    --xy-node-background-color: transparent; --xy-node-border: none; --xy-node-boxshadow-hover: none;
+    --xy-edge-label-background-color: var(--fond); --xy-edge-label-color: var(--doux);
+    --xy-minimap-background-color: var(--carte); --xy-minimap-mask-background-color: rgba(20,20,23,.6);
+    --xy-controls-button-background-color: var(--carte); --xy-controls-button-color: var(--txt);
+    --xy-controls-button-border-color: var(--bord); --xy-attribution-background-color: transparent; }
+  .react-flow__node-group, .react-flow__node-etape { background: transparent !important; border: none !important; box-shadow: none !important; }
+  .etape span { position: absolute; top: -26px; left: 4px; font-size: 13px; font-weight: 600; color: var(--doux); }
+  .barre { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; background: var(--carte); border: 1px solid var(--bord);
+           border-radius: 12px; padding: 8px; box-shadow: 0 4px 18px rgba(0,0,0,.06); font-size: 12px; }
+  .barre b { color: var(--txt); padding: 0 6px; font-size: 13px; }
+  .barre button { border: 1px solid var(--bord); background: var(--carte); color: var(--txt); border-radius: 8px;
+                  padding: 6px 10px; cursor: pointer; font: inherit; }
+  .barre button:hover { border-color: var(--rose); }
+  .barre button.actif { background: var(--rose); border-color: var(--rose); color: #fff; }
+  .aide { font-size: 11px; color: var(--doux); max-width: 260px; background: var(--carte); border: 1px solid var(--bord);
+          border-radius: 10px; padding: 8px 10px; line-height: 1.5; }
+  .legende i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 4px 0 8px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "react": "https://esm.sh/react@18.3.1",
+  "react/jsx-runtime": "https://esm.sh/react@18.3.1/jsx-runtime",
+  "react-dom": "https://esm.sh/react-dom@18.3.1",
+  "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+  "@xyflow/react": "https://esm.sh/@xyflow/react@12.3.6?external=react,react-dom",
+  "@dagrejs/dagre": "https://esm.sh/@dagrejs/dagre@1.1.4",
+  "htm": "https://esm.sh/htm@3.1.1"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import React, { useState, useMemo, useCallback } from 'react';
+import { createRoot } from 'react-dom/client';
+import { ReactFlow, ReactFlowProvider, Background, BackgroundVariant, Controls, MiniMap, Panel, Handle, Position,
+         MarkerType, useReactFlow, useNodesState, BaseEdge, EdgeLabelRenderer, getBezierPath } from '@xyflow/react';
+import dagre from '@dagrejs/dagre';
+import htm from 'htm';
+const html = htm.bind(React.createElement);
+
+// Source : docs/workflow/schemas/workflow-us.dot (contenu repris, mise en page horizontale)
+const COUL = { io: '#f5b700', action: '#7c6cf2', auto: '#3b82f6', humain: '#ff0071', retour: '#9ca3af' };
+const GENRE = { io: 'entrée / sortie', action: 'skill', auto: 'contrôle auto', humain: '⏸ décision', retour: 'retour' };
+const ETAPES = {
+  1: { titre: '1. Ticket et cadrage — que veut-on ?', doc: '../etape-1-cadrage.md' },
+  2: { titre: '2. Conception — comment, et comment le prouver ?', doc: '../etape-2-conception.md' },
+  3: { titre: '3. Réalisation — le code fait-il ce que dit l\'US ?', doc: '../etape-3-realisation.md' },
+  4: { titre: '4. Revue — un humain l\'accepte-t-il ?', doc: '../etape-4-revue.md' },
+  5: { titre: 'Hors workflow de base — correctif urgent en production', doc: '../README.md' },
+};
+const N = [
+  ['deb', 0, 'io', '▶ /us <CLE>', 'URL · #12 ou /us "description + fichiers"\n(chaque skill se lance aussi seule)'],
+  ['tic', 1, 'action', 'Ticket lu une seule fois', 'fiche docs/us/<CLE>[-<SOUS-CLE>]/ticket.md\nsinon la source : Jira · GitLab · GitHub (API facultative) ou texte + fichiers\n⏸ clé et type demandés s\'ils manquent'],
+  ['rep', 1, 'action', 'Point de reprise annoncé', 'branche · plan.md · Suivi'],
+  ['pret', 1, 'auto', 'CA/RG numérotés et US Ready ?', ''],
+  ['cad', 1, 'action', '/cadrage', 'CA en Étant donné / Quand / Alors\nRG avec exemples chiffrés\n≤ 5 questions au PO · découpage vertical\nDoR préparée, jamais cochée par l\'IA\n⏸ ticket publié après accord'],
+  ['r_dor', 1, 'retour', '◀ Retour PO', 'réponses, découpage, dérogation écrite'],
+  ['dor', 1, 'humain', '⏸ DoR constatée par l\'équipe ?', ''],
+  ['prete', 1, 'action', 'US Ready', 'réalisable sans question de fond\ntient dans un sprint'],
+  ['plan', 2, 'action', '/conception → plan.md', 'branche créée (/branche) · fiche ticket écrite\ncode exploré, cité fichier:ligne\nmatrice CA/RG → tests · risque · zones à figer\n⏸ le dev tranche variante et mode de test'],
+  ['rplan', 2, 'action', '/revue-plan', 'agent relecteur-plan neuf · checklist\nplan corrigé, 2 tours au plus'],
+  ['val', 2, 'humain', '⏸ Plan validé par le dev ?', '(+ lead si risque élevé)'],
+  ['r_po', 2, 'retour', '◀ Question métier → PO (étape 1)', 'trop gros → découpage'],
+  ['cplan', 2, 'action', 'Commit du plan et de la fiche', 'sans code · docs(<CLE>): plan technique'],
+  ['exist', 3, 'auto', 'Code existant touché ?', ''],
+  ['filet', 3, 'action', '/filet', 'tests du comportement actuel · verts\nprouvés par /mutation · commit seul'],
+  ['real', 3, 'action', '/realisation', 'TDD : rouge → vert → refactor\nou test-après depuis la matrice\n/mutation sur le diff'],
+  ['r_ec', 3, 'retour', '◀ Cas oublié / impossibilité', '→ /conception --ecart (étape 2)\nquestion métier → PO'],
+  ['verif', 3, 'action', '/verif', 'branche à jour · lint · types · archi · suite\nnavigateur si l\'écran change\n⏸ diff relu par le dev'],
+  ['rloc', 3, 'action', '/revue-locale', 'agent verificateur neuf\n+ relecteur-securite et /revue-securite si zone sensible'],
+  ['pts', 3, 'auto', 'Points ?', ''],
+  ['corr', 3, 'action', '⏸ Le dev tranche chaque point', 'agent correcteur neuf\nlogique touchée : mutation + contre-revue\nre-vérification ciblée\n2 tours au plus, puis ⏸ état des lieux'],
+  ['vert', 3, 'humain', '⏸ Tout vert ?', '(risque élevé : /mutation rejouée)'],
+  ['r_pt', 3, 'retour', '◀ Retour au point qui échoue', '(étape 3)'],
+  ['mr', 4, 'action', '/mr', 'commits relus · suivi du plan commité à part\ndescription : CA/RG → tests réels\n⏸ un push · MR/PR en Draft\nticket « en revue »'],
+  ['ci', 4, 'auto', '/ci — CI verte ?', ''],
+  ['cifix', 4, 'action', 'Journal lu, cause classée', 'code · local≠CI · instable · infra\nagent correcteur neuf · jamais affaiblir\n⏸ push · 2 tours, puis ⏸ état des lieux'],
+  ['man', 4, 'humain', '⏸ Tests manuels du dev : OK ?', ''],
+  ['petit', 4, 'action', 'Petit défaut : correction directe', 'tests manuels refaits si écran changé\n⏸ push → /ci'],
+  ['r_an', 4, 'retour', '◀ Anomalie → étape 3', 'test qui la reproduit, puis correction\nremarque de fond → /conception --ecart'],
+  ['ready', 4, 'action', '/mr --ready, lancé par le dev', 'suivi en attente : ⏸ push · CI surveillée\n(sans suivi : ni push ni CI)\n⏸ MR en Ready · relecteur assigné'],
+  ['lead', 4, 'humain', '⏸ Revue humaine du lead : approuvée ?', '(/revue-pr côté relecteur)'],
+  ['rem', 4, 'action', '/remarques', '⏸ réponse à chaque remarque\nagent correcteur neuf · re-vérification\n⏸ validation visuelle du parcours\n⏸ un seul push (corrections + suivi)\nCI surveillée jusqu\'au vert (/ci)'],
+  ['fin', 0, 'io', 'Merge par un humain', 'branche à jour · ticket à l\'état suivant\n▶ Étape 5 — Validation (hors périmètre)'],
+  ['inc', 5, 'io', '/incident', 'Sentry · hypothèses · test qui reproduit\n⏸ correctif : /hotfix (prod) ou /us'],
+  ['hf1', 5, 'action', '/hotfix 1 à 3', '⏸ branche hotfix depuis le tag de prod\nplan court : cause démontrée, correctif minimal\n/revue-plan si risque élevé · ⏸ plan validé'],
+  ['hf2', 5, 'action', '/hotfix 4 à 7', 'filet si zone sans tests · test rouge sur la prod\ncorrectif minimal en TDD · mutation obligatoire\n/verif · revue locale 1 tour · ⏸ tout vert'],
+  ['hf3', 5, 'action', '/hotfix 8 et 9', '/mr vers la prod · ⏸ push · revue humaine\n⏸ backport (cherry-pick -x) · post-mortem /incident'],
+];
+// [source, cible, libellé, pointillé (retour), hors mise en page]
+const E = [
+  ['deb','tic'],['tic','rep'],['rep','pret'],['pret','cad','non'],['cad','dor'],['dor','r_dor','non'],
+  ['r_dor','cad','',false,true],['pret','prete','oui : sans /cadrage',true],['dor','prete','oui'],['prete','plan'],
+  ['plan','rplan'],['rplan','val'],['val','plan','non : remarques',false,true],['val','r_po','métier / trop gros',true],
+  ['val','cplan','oui'],['cplan','exist'],['exist','filet','oui'],['exist','real','non : code neuf'],['filet','real'],
+  ['real','r_ec','écart',true],['real','verif'],['verif','rloc'],['rloc','pts'],['pts','corr','oui'],
+  ['corr','rloc','contre-revue',false,true],['pts','vert','non'],['vert','r_pt','non',true],['vert','mr','oui'],
+  ['mr','ci'],['ci','cifix','non'],['cifix','ci','',false,true],['ci','man','oui'],['man','petit','petit défaut'],
+  ['petit','ci','',false,true],['man','r_an','anomalie',true],['man','ready','oui'],['ready','lead'],
+  ['lead','rem','remarques'],['rem','lead','CI verte : nouvelle demande',false,true],['rem','r_an','fond',true],
+  ['lead','fin','approuvée'],['inc','hf1'],['hf1','hf2'],['hf2','hf3'],
+];
+
+
+// Chemin par défaut : celui d'une US sans incident
+const DEFAUT = { pret: 'cad', dor: 'prete', val: 'cplan', exist: 'filet', pts: 'vert', vert: 'mr', ci: 'man', man: 'ready', lead: 'fin' };
+const sorties = (id) => E.filter(e => e[0] === id && !e[4]);
+const estDecision = (id) => { const n = N.find(x => x[0] === id); return (n[2] === 'auto' || n[2] === 'humain') && sorties(id).length > 1; };
+const items = (n) => n[4] ? n[4].split('\n') : [];
+const W = 250, H = (n) => 40 + Math.min(2, items(n).length) * 18 + (items(n).length > 2 ? 18 : 0) + (estDecision(n[0]) ? sorties(n[0]).length * 22 : 0) + 14;
+
+const TRACES = new Map();
+// Arête qui suit le tracé calculé par dagre ; si une carte a été déplacée, repli sur une courbe de Bézier.
+function Routee({ id, source, target, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, style, markerEnd, label, data }) {
+  const tr = TRACES.get(source + '>' + target);
+  const ns = N.find(n => n[0] === source), nt = N.find(n => n[0] === target);
+  const intact = tr && Math.abs(sourceX - (tr.src.x + W)) < 12 && Math.abs(sourceY - (tr.src.y + H(ns) / 2)) < 12
+                    && Math.abs(targetX - tr.tgt.x) < 12 && Math.abs(targetY - (tr.tgt.y + H(nt) / 2)) < 12;
+  let d, lx, ly;
+  if (intact) {
+    const p = tr.pts;
+    d = 'M' + p[0].x + ',' + p[0].y;
+    for (let i = 1; i < p.length - 1; i++) {
+      const mx = (p[i].x + p[i + 1].x) / 2, my = (p[i].y + p[i + 1].y) / 2;
+      d += ' Q' + p[i].x + ',' + p[i].y + ' ' + (i === p.length - 2 ? p[i + 1].x + ',' + p[i + 1].y : mx + ',' + my);
+    }
+    if (p.length === 2) d += ' L' + p[1].x + ',' + p[1].y;
+    lx = tr.lx; ly = tr.ly;
+  } else {
+    [d, lx, ly] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
+  }
+  return html`<${BaseEdge} id=${id} path=${d} style=${style} markerEnd=${markerEnd} />
+    ${label && html`<${EdgeLabelRenderer}><div class="lib nopan" style=${{ transform: `translate(-50%,-50%) translate(${lx}px,${ly}px)`,
+      opacity: style.opacity }}>${label}</div></${EdgeLabelRenderer}>`}`;
+}
+
+function mise_en_page() {
+  const g = new dagre.graphlib.Graph();
+  g.setGraph({ rankdir: 'LR', nodesep: 70, edgesep: 30, ranksep: 140, marginx: 40, marginy: 40 });
+  g.setDefaultEdgeLabel(() => ({}));
+  N.forEach(n => g.setNode(n[0], { width: W, height: H(n) }));
+  // Toutes les arêtes passent dans dagre : il les route entre les cartes et réserve la place des libellés.
+  E.forEach(e => g.setEdge(e[0], e[1], e[2] ? { width: e[2].length * 5.6 + 10, height: 16, labelpos: 'c' } : {},
+                             undefined));
+  dagre.layout(g);
+  const pos = {};
+  N.forEach(n => { const p = g.node(n[0]); pos[n[0]] = { x: p.x - W / 2, y: p.y - H(n) / 2 }; });
+  const maxY = Math.max(...N.filter(n => n[1] !== 5).map(n => pos[n[0]].y + H(n)));
+  ['inc','hf1','hf2','hf3'].forEach((id, i) => { pos[id] = { x: pos.tic.x + i * (W + 140), y: maxY + 200 }; });
+  TRACES.clear();
+  E.forEach(([s, t]) => {
+    const ed = g.edge(s, t);
+    if (ed && N.find(n => n[0] === s)[1] !== 5 && N.find(n => n[0] === t)[1] !== 5)
+      TRACES.set(s + '>' + t, { pts: ed.points, lx: ed.x, ly: ed.y, src: { ...pos[s] }, tgt: { ...pos[t] } });
+  });
+  const groupes = [1,2,3,4,5].map(k => {
+    const m = N.filter(n => n[1] === k);
+    const x = Math.min(...m.map(n => pos[n[0]].x)) - 30, y = Math.min(...m.map(n => pos[n[0]].y)) - 30;
+    const x2 = Math.max(...m.map(n => pos[n[0]].x + W)) + 30, y2 = Math.max(...m.map(n => pos[n[0]].y + H(n))) + 60;
+    return { id: 'g' + k, type: 'etape', position: { x, y }, data: ETAPES[k], style: { width: x2 - x, height: y2 - y },
+             selectable: false, draggable: false, zIndex: -1 };
+  });
+  return [...groupes, ...N.map(n => ({ id: n[0], type: 'carte', position: pos[n[0]], data: { n } }))];
+}
+
+function parcours(choix) {
+  const vus = new Set(['deb']), aretes = new Set(), file = ['deb'];
+  while (file.length) {
+    const id = file.shift();
+    const suiv = estDecision(id) ? sorties(id).filter(e => e[1] === choix[id]) : sorties(id).filter(e => !e[3]);
+    for (const e of suiv) { aretes.add(e[0] + '>' + e[1]); if (!vus.has(e[1])) { vus.add(e[1]); file.push(e[1]); } }
+  }
+  return { vus, aretes };
+}
+
+const Ctx = React.createContext(null);
+
+function Carte({ id, data: { n } }) {
+  const { choix, setChoix, chemin, mode } = React.useContext(Ctx);
+  const [ouvert, setOuvert] = useState(false);
+  const li = items(n), vis = ouvert ? li : li.slice(0, 2);
+  const eteinte = mode === 'parcours' && !chemin.vus.has(id);
+  return html`
+    <div class=${'carte' + (eteinte ? ' eteinte' : '')}>
+      <${Handle} type="target" position=${Position.Left} />
+      <${Handle} id="t" type="target" position=${Position.Top} />
+      <div class="tete"><span class="pastille" style=${{ background: COUL[n[2]] }}></span>${n[3]}<span class="genre">${GENRE[n[2]]}</span></div>
+      ${(li.length > 0 || estDecision(id)) && html`<div class="corps">
+        ${li.length > 0 && html`<ul>${vis.map(t => html`<li key=${t}>${t}</li>`)}</ul>`}
+        ${li.length > 2 && html`<button class="plus nodrag" onClick=${() => setOuvert(!ouvert)}>${ouvert ? 'moins' : '+ ' + (li.length - 2) + ' détails'}</button>`}
+        ${estDecision(id) && html`<div class="choix nodrag">${sorties(id).map(e => html`
+          <label key=${e[1]}><input type="radio" name=${id} checked=${choix[id] === e[1]}
+            onChange=${() => setChoix({ ...choix, [id]: e[1] })} />${e[2] || '→ ' + e[1]}</label>`)}</div>`}
+      </div>`}
+      <${Handle} type="source" position=${Position.Right} />
+      <${Handle} id="b" type="source" position=${Position.Bottom} />
+    </div>`;
+}
+const Etape = ({ data }) => html`<div class="etape"><span>${data.titre}</span></div>`;
+const types = { carte: Carte, etape: Etape };
+const typesAretes = { routee: Routee };
+
+function Flux() {
+  const [nodes, , onNodesChange] = useNodesState(mise_en_page());
+  const [choix, setChoix] = useState(DEFAUT);
+  const [mode, setMode] = useState('parcours');
+  const [sombre, setSombre] = useState(false);
+  const [etape, setEtape] = useState(1);
+  const { fitView } = useReactFlow();
+  const chemin = useMemo(() => parcours(choix), [choix]);
+  const aller = useCallback((k) => { setEtape(k); fitView({ nodes: k ? [{ id: 'g' + k }] : undefined, duration: 700, padding: 0.12 }); }, [fitView]);
+  const edges = useMemo(() => E.map(([s, t, label, retour, boucle], i) => {
+    const actif = mode === 'parcours' && chemin.aretes.has(s + '>' + t);
+    const gris = mode === 'parcours' && !actif;
+    return { id: 'e' + i, source: s, target: t, label, type: 'routee',
+      animated: actif || !!retour,
+      style: { stroke: actif ? '#ff0071' : '#b1b1b7', strokeWidth: actif ? 2.2 : 1.4,
+               strokeDasharray: retour || boucle ? '6 5' : undefined, opacity: gris ? 0.35 : 1 },
+      markerEnd: { type: MarkerType.ArrowClosed, color: actif ? '#ff0071' : '#b1b1b7' },
+      labelStyle: { fontSize: 10.5, fill: sombre ? '#ccc' : '#555' }, labelBgStyle: { fill: sombre ? '#141417' : '#fafafa' },
+      labelBgPadding: [4, 2], zIndex: actif ? 2 : 0 };
+  }), [chemin, mode, sombre]);
+  return html`
+    <${Ctx.Provider} value=${{ choix, setChoix, chemin, mode }}>
+    <div class=${sombre ? 'dark' : ''} style=${{ height: '100%' }}>
+    <${ReactFlow} nodes=${nodes} edges=${edges} onNodesChange=${onNodesChange} nodeTypes=${types} edgeTypes=${typesAretes}
+       colorMode=${sombre ? 'dark' : 'light'} nodesConnectable=${false} minZoom=${0.08} proOptions=${{ hideAttribution: false }}
+       fitView fitViewOptions=${{ nodes: [{ id: 'g1' }], padding: 0.12 }}>
+      <${Background} variant=${BackgroundVariant.Dots} gap=${18} size=${1.2} />
+      <${Panel} position="top-left"><div class="barre">
+        <b>Workflow d'une US</b>
+        ${[1,2,3,4,5].map(k => html`<button key=${k} class=${etape === k ? 'actif' : ''} onClick=${() => aller(k)}>${k === 5 ? 'Hotfix' : 'Étape ' + k}</button>`)}
+        <button class=${etape === 0 ? 'actif' : ''} onClick=${() => aller(0)}>Tout</button>
+      </div></${Panel}>
+      <${Panel} position="top-right"><div class="barre">
+        <button class=${mode === 'parcours' ? 'actif' : ''} onClick=${() => setMode('parcours')}>Parcours</button>
+        <button class=${mode === 'complet' ? 'actif' : ''} onClick=${() => setMode('complet')}>Vue complète</button>
+        <button onClick=${() => setChoix(DEFAUT)} title="Revenir au parcours sans incident">↺</button>
+        <button onClick=${() => setSombre(!sombre)} aria-label="Thème">${sombre ? '☀︎' : '☾'}</button>
+      </div></${Panel}>
+      <${Panel} position="bottom-center"><div class="aide legende">
+        Cochez les réponses des décisions : le parcours de l'US se redessine.
+        <br/>${Object.keys(GENRE).map(g => html`<span key=${g}><i style=${{ background: COUL[g] }}></i>${GENRE[g]}</span>`)}
+      </div></${Panel}>
+      <${Controls} showInteractive=${false} />
+      <${MiniMap} pannable zoomable nodeBorderRadius=${8}
+        nodeColor=${n => n.type === 'etape' ? 'transparent' : COUL[n.data.n[2]]} />
+    </${ReactFlow}></div></${Ctx.Provider}>`;
+}
+createRoot(document.getElementById('app')).render(html`<${ReactFlowProvider}><${Flux} /></${ReactFlowProvider}>`);
+</script>
+</body>
+</html>
